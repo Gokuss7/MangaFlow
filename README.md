@@ -10,7 +10,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](./app/main.py)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 
-A fast, lightweight, all-in-one Docker application to track your reading progress across any manga site on the web. Zero cloud databases, zero API keys, zero subscriptions.
+A clean, fast, self-hosted app for your home NAS or server that keeps track of every manga, manhwa, and manhua you read across the web. No subscriptions, no cloud accounts, and no API keys required.
 
 <br>
 
@@ -20,66 +20,103 @@ A fast, lightweight, all-in-one Docker application to track your reading progres
 
 ---
 
-## Screenshots
+## What Is MangaFlow?
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <strong>Discover New Manga</strong><br>
-      <img src="./docs/screenshots/07-discover-manga.jpg" alt="Discover New Manga" width="100%">
-    </td>
-    <td align="center" width="50%">
-      <strong>7-Day Weekly Release Calendar</strong><br>
-      <img src="./docs/screenshots/06-weekly-calendar.jpg" alt="Weekly Release Calendar" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <strong>Reading Stats Dashboard</strong><br>
-      <img src="./docs/screenshots/05-reading-stats.png" alt="Reading Stats" width="100%">
-    </td>
-    <td align="center" width="50%">
-      <strong>Admin Panel &amp; Backup / Restore</strong><br>
-      <img src="./docs/screenshots/02-admin-panel.png" alt="Admin Panel" width="100%">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <strong>Add Manga, Import &amp; Export</strong><br>
-      <img src="./docs/screenshots/03-add-manga-modal.png" alt="Add Manga Modal" width="100%">
-    </td>
-    <td align="center" width="50%">
-      <strong>Optional Zero-Click Browser Extension</strong><br>
-      <img src="./docs/screenshots/04-browser-extension.png" alt="Browser Extension" width="100%">
-    </td>
-  </tr>
-</table>
+If you read manga, manhwa, or manhua across multiple websites, it is easy to lose track of what chapter you were on or forget when new chapters drop. **MangaFlow** runs privately on your own NAS or computer (Synology, Ugreen, Unraid, TrueNAS, Raspberry Pi, or any Docker host) and puts your entire reading list in one visual, easy-to-use library.
+
+- **Your Visual Library Dashboard (Shown Above):** Filter by status (*Reading*, *Plan to Read*, *Completed*, *On Hiatus*) or custom genre tags, star your favorites, or click **Random** when you cannot decide what to read next.
+- **One-Click Chapter Sync:** Hit **Sync Chapters** whenever you want MangaFlow to check your tracked series for new chapters and highlight them with a bright **NEW** button.
+- **Automatic Local Cover Art:** Hit **Fetch Covers** to find missing cover art and save every cover directly on your NAS so images always load fast and never break.
+- **100% Private & Free:** No subscriptions, no cloud databases, and no API keys required.
 
 ---
 
-## Why MangaFlow?
+## Feature Tour
 
-- **Single Container, Zero External Dependencies:** Powered by Python (FastAPI) and a local SQLite database that auto-creates itself on first startup. Runs effortlessly on Synology, Ugreen, Unraid, TrueNAS, Raspberry Pi, or any Docker host.
-- **Keep Everything Local:** Cover art is automatically downloaded and cached on your own NAS (`/app/data/covers/`), so your library loads instantly and never suffers from broken external image links.
-- **Built for Personal & Family Use:** Multi-user accounts with separate libraries, an Admin Panel with parental controls, and one-click full ZIP backup & restore.
+### 1. Discover New Manga
+
+Looking for something new to read? The **Discover** page recommends manga and manhwa tailored to your Favorites and most-read series (with no API key needed).
+
+- Click **Refresh Recommendations** anytime for a fresh batch of ideas.
+- Click **+ Plan to Read** and MangaFlow automatically checks the reading sites you already use to see if Chapter 1 is available there, so you can start reading right away.
+
+<p align="center">
+  <img src="./docs/screenshots/07-discover-manga.jpg" alt="Discover New Manga" width="820">
+</p>
 
 ---
 
-## Key Features
+### 2. 7-Day Weekly Release Calendar
 
-| Feature | Description |
-| :--- | :--- |
-| **Unified Library UI** | Dark & light themes, instant search, status filters, favorites, custom genre/theme tags, Bulk Manage with **Select All**, and a **🎲 Random** picker. |
-| **On-Demand Chapter Sync** | Click **Sync Chapters** to check your auto-tracked series for new releases with 16KB streaming soft-404 validation, 301 slug-rename auto-healing, zero-padding/format-drift handling, and polite per-domain rate limiting. |
-| **Local Cover Caching** | Click **Fetch Covers** to automatically pull missing covers from free public Jikan (MyAnimeList) and MangaDex APIs and cache them locally on disk. |
-| **Discover Recommendations** | Dedicated `/discover` page powered by AniList's free public GraphQL API (no API key required). Clicking **+ Plan to Read** automatically probes your healthy providers for Chapter 1! |
-| **7-Day Weekly Calendar** | Dedicated `/calendar` page with a Monday through Sunday visual grid. Pin release days manually or let Sync Chapters auto-learn each series' release cadence and flag silent hiatuses. |
-| **Reading Stats Dashboard** | Dedicated `/stats` page showing total series, chapters read, estimated hours/days read, most frequently read titles, day-of-week activity chart, top tags, and provider breakdown. |
-| **Engine Health & Bulk Domain Swap** | Dedicated `/health` dashboard showing provider status (Automated, Manual, Unsupported) plus a **Bulk Domain Swap** tool to migrate dozens of series to a new mirror domain in one click. |
-| **Import & Export** | Import directly from Chrome/Firefox/Edge HTML Bookmarks or CSV (with automatic duplicate skipping), and export full CSV backups preserving tags, favorites, and sync flags. |
-| **Dynamic Bookmarklet & Browser Extension** | Drag-and-drop **Send to MangaFlow** bookmarklet plus an optional, pre-configured Chrome/Edge/Brave/Firefox **Zero-Click Auto-Tracking Extension** (off by default, can be toggled anytime). |
-| **Admin Panel & Parental Controls** | First registered account becomes Admin (`/admin`): manage users, toggle public signups, download/restore full `.zip` backups, inspect user stats, restrict specific titles or domains, set daily sync limits, and enforce allowed reading days/hours. |
-| **Installable Mobile PWA** | Supports "Add to Home Screen" on Android and iOS for a full-screen app experience. |
+See your whole week of manga releases at a glance in a clean Monday-through-Sunday calendar.
+
+- **Auto-Learning:** As you click *Sync Chapters* over time, MangaFlow learns which day of the week each series normally releases and places it on the calendar automatically.
+- **Instant Pinning:** Already know your favorite manhwa drops every Friday? Pin it to Friday right away with one click.
+- **Hiatus Alerts:** Automatically flags series that have gone quiet much longer than usual.
+
+<p align="center">
+  <img src="./docs/screenshots/06-weekly-calendar.jpg" alt="7-Day Weekly Release Calendar" width="900">
+</p>
+
+---
+
+### 3. Reading Stats Dashboard
+
+Track your reading journey with fun, detailed statistics: total series collected, total chapters read, estimated hours and days spent reading, your most frequently read titles, which days of the week you read the most, and your top manga sites.
+
+<p align="center">
+  <img src="./docs/screenshots/05-reading-stats.png" alt="Reading Stats Dashboard" width="680">
+</p>
+
+---
+
+### 4. Easy Adding, Importing & Exporting
+
+Adding your existing collection takes seconds:
+
+- **Single Add:** Paste any chapter link, set your chapter number, and you are done.
+- **Import Bookmarks or CSV:** Already have dozens of manga saved in Chrome, Firefox, or Edge bookmarks? Export your bookmarks HTML file and import them all at once (duplicates are automatically skipped).
+- **One-Click Bookmarklet:** Drag the **Send to MangaFlow** button to your browser's bookmarks bar to add any manga page you are reading with a single click.
+- **CSV Export:** Export your full library anytime with all your chapters, tags, and favorites intact.
+
+<p align="center">
+  <img src="./docs/screenshots/03-add-manga-modal.png" alt="Add Manga, Import and Export" width="520">
+</p>
+
+---
+
+### 5. Optional Auto-Tracking Browser Extension
+
+Don't want to update your chapter numbers manually? Download your own pre-configured browser extension directly from inside MangaFlow (works on Chrome, Edge, Brave, and Firefox).
+
+- As you read chapters in your browser, it quietly updates your progress in MangaFlow automatically.
+- Completely optional and turned off by default, so you can toggle it on or off anytime.
+
+<p align="center">
+  <img src="./docs/screenshots/04-browser-extension.png" alt="Optional Browser Extension" width="520">
+</p>
+
+---
+
+### 6. Admin Panel, Family Controls & One-Click Backups
+
+The first account you create automatically becomes the **Admin**. From the Admin Panel you can:
+
+- **Manage Accounts:** Open or close public signups, add accounts for family or friends, and reset passwords.
+- **Parental & Guest Controls:** Click **Inspect & Controls** on any user to view their library, block specific titles or websites, limit daily chapter syncs, or set allowed reading days and hours.
+- **One-Click Backup & Restore:** Download your entire database and all cached cover art as a single `.zip` file, and restore it just as easily if you ever move to a new NAS.
+
+<p align="center">
+  <img src="./docs/screenshots/02-admin-panel.png" alt="Admin Panel and Backup Restore" width="620">
+</p>
+
+---
+
+## More Helpful Tools Included
+
+- **Engine Health & Bulk Domain Swap (`/health`):** See which manga sites support automatic chapter checking. If a manga site changes its domain name, use **Bulk Domain Swap** to update all your series from the old domain to the new one in a single click.
+- **Installable Mobile App (PWA):** Open MangaFlow on your phone and tap **"Add to Home Screen"** (Android or iOS) to use it like a full-screen mobile app.
+- **Dark & Light Themes:** Switch between dark mode and light mode anytime from the top bar.
 
 ---
 
