@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+.git/
+.gitignore
+data/
+*.db
+*.db-shm
+*.db-wal
+.env
+.venv/
+venv/

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MangaFlow - Weekly Release Calendar</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#d35400">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; background-color: #f5f5f5; color: #111;
+            font-family: 'Segoe UI', system-ui, sans-serif; transition: background-color 0.25s, color 0.25s;
+        }
+        body.mf-global-dark { background-color: #121212 !important; color: #e0e0e0 !important; }
+        .mf-container { max-width: 1360px; margin: 32px auto; padding: 20px; }
+        .mf-back-link {
+            display: inline-flex; align-items: center; gap: 6px; background: #2c3e50; color: #fff !important;
+            text-decoration: none; font-weight: bold; font-size: 0.88rem; padding: 8px 16px; border-radius: 8px;
+            margin-bottom: 18px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .mf-title { font-size: 2.2rem; font-weight: 900; margin: 0 0 6px 0; }
+        .mf-subtitle { color: #888; margin: 0 0 20px 0; font-size: 0.96rem; }
+
+        .mf-guide {
+            background: rgba(211,84,0,0.08); border: 1px solid rgba(211,84,0,0.3);
+            border-radius: 12px; margin-bottom: 24px; overflow: hidden;
+        }
+        .mf-guide summary {
+            padding: 13px 18px; font-weight: 800; cursor: pointer; list-style: none;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .mf-guide summary::-webkit-details-marker { display: none; }
+        .mf-guide-body { padding: 0 18px 16px 18px; font-size: 0.9rem; line-height: 1.55; color: #ccc; }
+        body:not(.mf-global-dark) .mf-guide-body { color: #444; }
+
+        /* 7-DAY WEEKLY CALENDAR GRID */
+        .mf-week-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(150px, 1fr));
+            gap: 12px;
+            margin-bottom: 28px;
+            overflow-x: auto;
+            padding-bottom: 6px;
+        }
+        .mf-day-col {
+            background: #fff; border: 1px solid #ddd; border-radius: 12px;
+            display: flex; flex-direction: column; min-height: 260px; overflow: hidden;
+        }
+        body.mf-global-dark .mf-day-col { background: #1a1a1a; border-color: #2f2f2f; }
+        .mf-day-col.is-today { border: 2px solid #d35400; box-shadow: 0 0 16px rgba(211,84,0,0.22); }
+
+        .mf-day-header {
+            padding: 11px 12px; font-weight: 900; font-size: 0.9rem; text-transform: uppercase;
+            letter-spacing: 0.5px; border-bottom: 1px solid rgba(125,125,125,0.2);
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(125,125,125,0.06);
+        }
+        .mf-day-col.is-today .mf-day-header { background: #d35400; color: #fff; }
+        .mf-today-tag {
+            font-size: 0.65rem; background: rgba(0,0,0,0.28); padding: 2px 6px; border-radius: 8px;
+        }
+
+        .mf-day-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+        .mf-cal-card {
+            background: rgba(125,125,125,0.07); border: 1px solid rgba(125,125,125,0.2);
+            border-radius: 9px; overflow: hidden; transition: transform 0.15s, border-color 0.15s;
+        }
+        .mf-cal-card:hover { transform: translateY(-2px); border-color: #d35400; }
+        .mf-cal-cover { width: 100%; height: 115px; object-fit: cover; display: block; background: #262626; }
+        .mf-cal-info { padding: 8px; }
+        .mf-cal-title { font-weight: 800; font-size: 0.82rem; line-height: 1.25; margin-bottom: 4px; }
+        .mf-cal-sub { font-size: 0.72rem; color: #d35400; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .mf-cal-unpin {
+            background: none; border: none; color: #888; cursor: pointer; font-size: 0.75rem; padding: 0 2px;
+        }
+        .mf-cal-unpin:hover { color: #e74c3c; }
+        .mf-day-empty { color: #666; font-size: 0.8rem; text-align: center; margin: auto 0; padding: 20px 6px; }
+
+        .mf-section {
+            background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 20px; margin-bottom: 20px;
+        }
+        body.mf-global-dark .mf-section { background: #1b1b1b; border-color: #303030; }
+        .mf-section h3 { margin: 0 0 14px 0; font-size: 1.12rem; font-weight: 800; }
+
+        .mf-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 10px 0; border-bottom: 1px solid rgba(125,125,125,0.16); flex-wrap: wrap;
+        }
+        .mf-row:last-child { border-bottom: none; }
+        .mf-row-left { display: flex; align-items: center; gap: 12px; min-width: 220px; flex: 1; }
+        .mf-thumb { width: 42px; height: 58px; object-fit: cover; border-radius: 6px; background: #262626; flex-shrink: 0; }
+        .mf-name { font-weight: 800; font-size: 0.96rem; }
+        .mf-meta { font-size: 0.82rem; color: #888; margin-top: 2px; }
+        .mf-day-select {
+            height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid #444;
+            background: #121212; color: #fff; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+        }
+        body:not(.mf-global-dark) .mf-day-select { background: #fff; color: #111; border-color: #ccc; }
+        .mf-pill-hiatus {
+            font-size: 0.76rem; font-weight: 800; padding: 5px 10px; border-radius: 14px;
+            background: rgba(231,76,60,0.16); color: #e74c3c; border: 1px solid rgba(231,76,60,0.35);
+        }
+
+        @media (max-width: 1050px) {
+            .mf-week-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+<div class="mf-container">
+    <a href="/" class="mf-back-link">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Back to Library
+    </a>
+
+    <h2 class="mf-title">Weekly Release Calendar</h2>
+    <p class="mf-subtitle">See which day each tracked manga is expected to drop. Pin days manually now or let Sync Chapters auto-learn them over time.</p>
+
+    <details class="mf-guide">
+        <summary>ℹ️ How the Release Calendar Works <span>▼</span></summary>
+        <div class="mf-guide-body">
+            <ul>
+                <li><b>Auto-Learning:</b> Whenever <b>Sync Chapters</b> detects new chapters across 2+ different days, MangaFlow learns each series' usual release day and places it into the weekly grid automatically.</li>
+                <li><b>Manual Pinning (Instant Setup):</b> Do not want to wait 2 weeks? Use the day dropdown under <b>Unscheduled / Learning</b> below to pin any manga to its usual release day (Monday through Sunday) right away!</li>
+                <li><b>Possible Hiatus:</b> Series that go quiet for 45+ days (or 3x their normal interval) are flagged below automatically.</li>
+            </ul>
+        </div>
+    </details>
+
+    <!-- REAL 7-DAY WEEKLY GRID -->
+    <div id="weekGrid" class="mf-week-grid"></div>
+
+    <!-- POSSIBLE HIATUS -->
+    <div class="mf-section" id="hiatusSection" style="display:none;">
+        <h3>⏸️ Possible Hiatus (<span id="cntHiatus">0</span>)</h3>
+        <div id="listHiatus"></div>
+    </div>
+
+    <!-- LEARNING / UNSCHEDULED -->
+    <div class="mf-section">
+        <h3>🧠 Unscheduled / Learning Cadence (<span id="cntLearn">0</span>)</h3>
+        <div id="listLearn"></div>
+    </div>
+</div>
+
+<script>
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const FALLBACK = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Crect width='120' height='160' fill='%23262626'/%3E%3Ctext x='60' y='88' fill='%23d35400' font-size='26' font-weight='bold' text-anchor='middle'%3EMF%3C/text%3E%3C/svg%3E";
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem('mf_theme') !== 'light') document.body.classList.add('mf-global-dark');
+        loadCalendar();
+    });
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function loadCalendar() {
+        const res = await fetch('/api/calendar');
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        const data = await res.json();
+
+        const weekEl = document.getElementById('weekGrid');
+        weekEl.innerHTML = DAYS.map(day => {
+            const isToday = data.today === day;
+            const entries = (data.weekly_grid && data.weekly_grid[day]) || [];
+            const cardsHTML = entries.length
+                ? entries.map(m => {
+                    const nextCh = (parseFloat(m.current_chapter) || 0) + 1;
+                    return `
+                        <div class="mf-cal-card">
+                            <a href="${m.manga_url}" target="_blank" style="text-decoration:none; color:inherit;">
+                                <img class="mf-cal-cover" src="${m.cover_image_url || FALLBACK}" onerror="this.src='${FALLBACK}'" loading="lazy">
+                            </a>
+                            <div class="mf-cal-info">
+                                <div class="mf-cal-title">${escapeHtml(m.manga_title)}</div>
+                                <div class="mf-cal-sub">
+                                    <span>Next: Ch. ${nextCh}</span>
+                                    ${m.release_day ? `<button class="mf-cal-unpin" title="Unpin from ${day}" onclick="setReleaseDay('${m.id}', '')">✕</button>` : ''}
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('')
+                : '<div class="mf-day-empty">No releases scheduled</div>';
+
+            return `
+                <div class="mf-day-col ${isToday ? 'is-today' : ''}">
+                    <div class="mf-day-header">
+                        <span>${day.slice(0, 3)}</span>
+                        ${isToday ? '<span class="mf-today-tag">TODAY</span>' : `<span style="opacity:0.6; font-size:0.78rem;">${entries.length}</span>`}
+                    </div>
+                    <div class="mf-day-body">${cardsHTML}</div>
+                </div>`;
+        }).join('');
+
+        // Hiatus section
+        const hiatus = data.hiatus || [];
+        document.getElementById('hiatusSection').style.display = hiatus.length ? 'block' : 'none';
+        document.getElementById('cntHiatus').textContent = hiatus.length;
+        document.getElementById('listHiatus').innerHTML = hiatus.map(m => `
+            <div class="mf-row">
+                <div class="mf-row-left">
+                    <img class="mf-thumb" src="${m.cover_image_url || FALLBACK}" onerror="this.src='${FALLBACK}'">
+                    <div>
+                        <div class="mf-name">${escapeHtml(m.manga_title)}</div>
+                        <div class="mf-meta">Ch. ${m.current_chapter} • Normal cadence: ~${m.avg_interval_days} days</div>
+                    </div>
+                </div>
+                <span class="mf-pill-hiatus">${Math.round(m.days_since_last)} days quiet</span>
+            </div>
+        `).join('');
+
+        // Learning / Unscheduled section with instant day pin dropdown
+        const learn = data.learning || [];
+        document.getElementById('cntLearn').textContent = learn.length;
+        const learnEl = document.getElementById('listLearn');
+        if (!learn.length) {
+            learnEl.innerHTML = '<p style="color:#888; font-size:0.9rem; margin:0;">All tracked series are scheduled on your weekly calendar!</p>';
+        } else {
+            const dayOpts = DAYS.map(d => `<option value="${d}">${d}</option>`).join('');
+            learnEl.innerHTML = learn.map(m => `
+                <div class="mf-row">
+                    <div class="mf-row-left">
+                        <img class="mf-thumb" src="${m.cover_image_url || FALLBACK}" onerror="this.src='${FALLBACK}'">
+                        <div>
+                            <div class="mf-name">${escapeHtml(m.manga_title)}</div>
+                            <div class="mf-meta">Ch. ${m.current_chapter} • ${escapeHtml(m.note || 'Pin a day or wait for auto-learn')}</div>
+                        </div>
+                    </div>
+                    <select class="mf-day-select" onchange="setReleaseDay('${m.id}', this.value)">
+                        <option value="">Auto-Learn (Pin Day...)</option>
+                        ${dayOpts}
+                    </select>
+                </div>
+            `).join('');
+        }
+    }
+
+    async function setReleaseDay(mangaId, day) {
+        await fetch('/api/library/' + mangaId, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ release_day: day || null }),
+        });
+        loadCalendar();
+    }
+</script>
+</body>
+</html>

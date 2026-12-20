@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MangaFlow - Reading Stats</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#d35400">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; background-color: #f5f5f5; color: #111111;
+            font-family: 'Segoe UI', system-ui, sans-serif; transition: background-color 0.25s, color 0.25s;
+        }
+        body.mf-global-dark { background-color: #121212 !important; color: #e0e0e0 !important; }
+
+        .mf-container { max-width: 1080px; margin: 36px auto; padding: 20px; }
+        .mf-back-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #2c3e50; color: white !important; text-decoration: none;
+            font-weight: bold; font-size: 0.88rem; padding: 8px 16px; border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .mf-title { font-size: 2.2rem; font-weight: 900; margin: 0 0 6px 0; }
+        .mf-subtitle { color: #888; margin: 0 0 26px 0; font-size: 0.98rem; }
+
+        .mf-kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 14px; margin-bottom: 24px;
+        }
+        .mf-kpi-card {
+            background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        body.mf-global-dark .mf-kpi-card { background: #1b1b1b; border-color: #303030; }
+        .mf-kpi-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #888; letter-spacing: 0.5px; }
+        .mf-kpi-value { font-size: 1.85rem; font-weight: 900; color: #d35400; margin-top: 6px; }
+        .mf-kpi-sub { font-size: 0.76rem; color: #888; margin-top: 2px; }
+
+        .mf-section-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px;
+        }
+        .mf-card {
+            background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        body.mf-global-dark .mf-card { background: #1b1b1b; border-color: #303030; }
+        .mf-card h3 { margin: 0 0 16px 0; font-size: 1.08rem; font-weight: 800; }
+
+        .mf-bar-row { margin-bottom: 12px; }
+        .mf-bar-header { display: flex; justify-content: space-between; font-size: 0.86rem; font-weight: 700; margin-bottom: 5px; }
+        .mf-bar-track { height: 9px; border-radius: 6px; background: rgba(125,125,125,0.18); overflow: hidden; }
+        .mf-bar-fill { height: 100%; border-radius: 6px; background: #d35400; transition: width 0.5s ease; }
+
+        .mf-weekday-chart {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 130px; padding-top: 12px;
+        }
+        .mf-wday-col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 6px; }
+        .mf-wday-bar { width: 100%; max-width: 34px; border-radius: 6px 6px 0 0; background: #d35400; min-height: 4px; transition: height 0.4s; }
+        .mf-wday-label { font-size: 0.74rem; font-weight: 700; color: #888; }
+        .mf-wday-val { font-size: 0.72rem; font-weight: 800; }
+
+        .mf-list-row {
+            display: flex; justify-content: space-between; align-items: center; padding: 8px 0;
+            border-bottom: 1px solid rgba(125,125,125,0.15); font-size: 0.9rem; gap: 10px;
+        }
+        .mf-list-row:last-child { border-bottom: none; }
+        .mf-pill {
+            font-size: 0.72rem; font-weight: 800; padding: 3px 8px; border-radius: 12px; text-transform: uppercase;
+            background: rgba(211,84,0,0.15); color: #d35400; white-space: nowrap;
+        }
+        .mf-pill.ok { background: rgba(39,174,96,0.16); color: #2ecc71; }
+        .mf-pill.bad { background: rgba(231,76,60,0.16); color: #e74c3c; }
+        .mf-pill.warn { background: rgba(241,196,15,0.16); color: #f1c40f; }
+
+        @media (max-width: 720px) {
+            .mf-section-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="mf-container">
+    <a href="/" class="mf-back-link">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Back to Library
+    </a>
+
+    <h2 class="mf-title">Reading Stats</h2>
+    <p class="mf-subtitle">Detailed overview of your manga library, reading habits, time invested, and top sources.</p>
+
+    <div class="mf-kpi-grid">
+        <div class="mf-kpi-card"><div class="mf-kpi-label">Total Series</div><div class="mf-kpi-value" id="statSeries">-</div></div>
+        <div class="mf-kpi-card"><div class="mf-kpi-label">Chapters Read</div><div class="mf-kpi-value" id="statChapters">-</div><div class="mf-kpi-sub" id="statAvgCh"></div></div>
+        <div class="mf-kpi-card"><div class="mf-kpi-label">Est. Time Read</div><div class="mf-kpi-value" id="statHours">-</div><div class="mf-kpi-sub" id="statDays"></div></div>
+        <div class="mf-kpi-card"><div class="mf-kpi-label">Auto-Tracked</div><div class="mf-kpi-value" id="statTracked">-</div></div>
+        <div class="mf-kpi-card"><div class="mf-kpi-label">Favorites</div><div class="mf-kpi-value" id="statFavs">-</div></div>
+        <div class="mf-kpi-card"><div class="mf-kpi-label">Cached Covers</div><div class="mf-kpi-value" id="statCached">-</div></div>
+    </div>
+
+    <div class="mf-section-grid">
+        <div class="mf-card">
+            <h3>Status Breakdown</h3>
+            <div id="statusBars"></div>
+        </div>
+        <div class="mf-card">
+            <h3>Reading Activity by Day of Week</h3>
+            <div id="weekdayChart" class="mf-weekday-chart"></div>
+        </div>
+    </div>
+
+    <div class="mf-section-grid">
+        <div class="mf-card">
+            <h3>Most Frequently Read</h3>
+            <div id="mostReadList"></div>
+        </div>
+        <div class="mf-card">
+            <h3>Recently Read</h3>
+            <div id="recentReadList"></div>
+        </div>
+    </div>
+
+    <div class="mf-section-grid">
+        <div class="mf-card">
+            <h3>Top Providers</h3>
+            <div id="providerList"></div>
+        </div>
+        <div class="mf-card">
+            <h3>Longest Series</h3>
+            <div id="longestList"></div>
+        </div>
+    </div>
+
+    <div class="mf-card">
+        <h3>Top Tags &amp; Genres</h3>
+        <div id="tagBars"></div>
+    </div>
+</div>
+
+<script>
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (localStorage.getItem('mf_theme') !== 'light') document.body.classList.add('mf-global-dark');
+        const res = await fetch('/api/stats');
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        const data = await res.json();
+
+        document.getElementById('statSeries').textContent = data.total_series.toLocaleString();
+        document.getElementById('statChapters').textContent = data.total_chapters.toLocaleString();
+        document.getElementById('statAvgCh').textContent = `Avg ${data.avg_chapters_per_series} ch / series`;
+        const hrs = data.est_reading_hours || 0;
+        document.getElementById('statHours').textContent = `${hrs.toLocaleString()}h`;
+        document.getElementById('statDays').textContent = `~${(hrs / 24).toFixed(1)} full days`;
+        document.getElementById('statTracked').textContent = data.auto_tracked.toLocaleString();
+        document.getElementById('statFavs').textContent = data.favorites.toLocaleString();
+        document.getElementById('statCached').textContent = data.cached_covers.toLocaleString();
+
+        const total = Math.max(data.total_series, 1);
+        const statuses = [
+            { key: 'reading', label: 'Currently Reading', color: '#d35400' },
+            { key: 'completed', label: 'Completed', color: '#27ae60' },
+            { key: 'plan_to_read', label: 'Plan to Read', color: '#8e44ad' },
+            { key: 'hiatus', label: 'On Hiatus', color: '#7f8c8d' }
+        ];
+        document.getElementById('statusBars').innerHTML = statuses.map(s => {
+            const count = data.status_counts[s.key] || 0;
+            const pct = Math.round((count / total) * 100);
+            return `
+                <div class="mf-bar-row">
+                    <div class="mf-bar-header"><span>${s.label}</span><span>${count} (${pct}%)</span></div>
+                    <div class="mf-bar-track"><div class="mf-bar-fill" style="width:${pct}%; background:${s.color};"></div></div>
+                </div>`;
+        }).join('');
+
+        // Weekday reading chart
+        const wReads = data.reads_by_weekday || {};
+        const maxW = Math.max(...DAYS.map(d => wReads[d] || 0), 1);
+        document.getElementById('weekdayChart').innerHTML = DAYS.map(d => {
+            const val = wReads[d] || 0;
+            const pct = Math.max(Math.round((val / maxW) * 85), 5);
+            return `
+                <div class="mf-wday-col">
+                    <div class="mf-wday-val">${val}</div>
+                    <div class="mf-wday-bar" style="height:${pct}%;"></div>
+                    <div class="mf-wday-label">${d.slice(0, 3)}</div>
+                </div>`;
+        }).join('');
+
+        // Most frequently read
+        const mrEl = document.getElementById('mostReadList');
+        if (!(data.most_read || []).length) {
+            mrEl.innerHTML = '<p style="color:#888; font-size:0.9rem;">Click Read or NEW on manga cards to start tracking your most-read series!</p>';
+        } else {
+            mrEl.innerHTML = data.most_read.map(m => `
+                <div class="mf-list-row">
+                    <span style="font-weight:700;">${m.title}</span>
+                    <span class="mf-pill">${m.read_count} sessions (Ch. ${m.chapter})</span>
+                </div>`).join('');
+        }
+
+        // Recently read
+        const rrEl = document.getElementById('recentReadList');
+        if (!(data.recently_read || []).length) {
+            rrEl.innerHTML = '<p style="color:#888; font-size:0.9rem;">No recent reading sessions recorded yet.</p>';
+        } else {
+            rrEl.innerHTML = data.recently_read.map(m => {
+                const when = m.last_read_at ? new Date(m.last_read_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+                return `
+                    <div class="mf-list-row">
+                        <span style="font-weight:700;">${m.title}</span>
+                        <span class="mf-pill ok">Ch. ${m.chapter} • ${when}</span>
+                    </div>`;
+            }).join('');
+        }
+
+        // Providers
+        const provEl = document.getElementById('providerList');
+        provEl.innerHTML = !(data.top_providers || []).length
+            ? '<p style="color:#888; font-size:0.9rem;">No providers tracked yet.</p>'
+            : data.top_providers.map(p => {
+                let cls = '';
+                if (p.status === 'Automated') cls = 'ok';
+                else if (p.status === 'Unsupported') cls = 'bad';
+                else if (p.status === 'Manual') cls = 'warn';
+                return `
+                    <div class="mf-list-row">
+                        <span style="font-weight:700; word-break:break-all;">${p.domain}</span>
+                        <span style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                            <span class="mf-pill ${cls}">${p.status}</span>
+                            <strong>${p.count}</strong>
+                        </span>
+                    </div>`;
+            }).join('');
+
+        // Longest series
+        const longEl = document.getElementById('longestList');
+        longEl.innerHTML = !(data.longest_series || []).length
+            ? '<p style="color:#888; font-size:0.9rem;">No manga in library yet.</p>'
+            : data.longest_series.map(m => `
+                <div class="mf-list-row">
+                    <span style="font-weight:700;">${m.title}</span>
+                    <span class="mf-pill">Ch. ${m.chapter}</span>
+                </div>`).join('');
+
+        // Tags
+        const tagEl = document.getElementById('tagBars');
+        if (!(data.top_tags || []).length) {
+            tagEl.innerHTML = '<p style="color:#888; font-size:0.9rem;">No tags assigned yet.</p>';
+        } else {
+            const maxTag = Math.max(data.top_tags[0].count, 1);
+            tagEl.innerHTML = data.top_tags.map(t => {
+                const pct = Math.round((t.count / maxTag) * 100);
+                return `
+                    <div class="mf-bar-row">
+                        <div class="mf-bar-header"><span>${t.tag}</span><span>${t.count}</span></div>
+                        <div class="mf-bar-track"><div class="mf-bar-fill" style="width:${pct}%; background:#7B2FBE;"></div></div>
+                    </div>`;
+            }).join('');
+        }
+    });
+</script>
+</body>
+</html>

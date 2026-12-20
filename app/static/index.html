@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MangaFlow - My Library</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <link rel="apple-touch-icon" href="/static/img/favicon.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#d35400">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="/static/js/papaparse.min.js"></script>
+    <style>
+        /* --- VARIABLES (THEMING) --- */
+        :root {
+            --bg-body: #f5f5f5;
+            --bg-card: #ffffff;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --border: #e0e0e0;
+            --primary: #d35400;
+            --primary-hover: #e67e22;
+            --shadow: 0 4px 15px rgba(0,0,0,0.05);
+            --accent-red: #d63638;
+            --accent-grey: #6b7280;
+            --btn-blue: #2271b1;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            transition: background-color 0.25s, color 0.25s;
+        }
+        body.mf-global-dark {
+            --bg-body: #121212;
+            --bg-card: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --border: #333333;
+            --primary: #d35400;
+            --primary-hover: #e67e22;
+            --shadow: 0 4px 15px rgba(0,0,0,0.5);
+            --accent-grey: #9ca3af;
+            background-color: #121212 !important;
+            color: #e0e0e0 !important;
+        }
+
+        .mf-dashboard {
+            width: 94%;
+            max-width: 1400px;
+            margin: 30px auto 50px auto;
+            color: var(--text-main);
+        }
+
+        /* HEADER */
+        .mf-top-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+        .mf-brand-group {
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+        }
+        .mf-brand-logo {
+            font-weight: 900;
+            font-size: 1.7rem;
+            letter-spacing: -1px;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+        .mf-brand-logo span { color: var(--primary); }
+        .mf-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .mf-user-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(125,125,125,0.1);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        .mf-logout-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.82rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: color 0.2s, background 0.2s;
+        }
+        .mf-logout-btn:hover { color: var(--accent-red); background: rgba(214,54,56,0.12); }
+
+        /* TOOLBAR */
+        .mf-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 22px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .mf-engine-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .mf-engine-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            padding: 9px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid rgba(211,84,0,0.35);
+            background: rgba(211,84,0,0.12);
+            color: var(--primary);
+        }
+        .mf-engine-btn:hover:not(:disabled) {
+            background: var(--primary);
+            color: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(211,84,0,0.3);
+        }
+        .mf-engine-btn.secondary {
+            border-color: rgba(123, 47, 190, 0.4);
+            background: rgba(123, 47, 190, 0.12);
+            color: #a864e8;
+        }
+        .mf-engine-btn.secondary:hover:not(:disabled) {
+            background: #7B2FBE;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(123,47,190,0.35);
+        }
+        .mf-engine-btn:disabled {
+            opacity: 0.75;
+            cursor: wait;
+        }
+        .mf-spin { animation: mfSpin 1.1s linear infinite; }
+        @keyframes mfSpin { 100% { transform: rotate(360deg); } }
+
+        .mf-theme-toggle {
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 6px;
+            border-radius: 50%;
+            background: none;
+            border: 1px solid transparent;
+            color: var(--text-main);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .mf-theme-toggle:hover { border-color: var(--border); }
+
+        .mf-btn-header {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            box-shadow: 0 4px 10px rgba(211,84,0,0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .mf-btn-header:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(211,84,0,0.4); }
+
+        .mf-collection-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(211,84,0,0.08);
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid rgba(211,84,0,0.25);
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+        .mf-collection-pill strong { color: var(--text-main); font-weight: 800; }
+
+        /* FORM & INPUTS */
+        .mf-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; align-items: start; }
+        .mf-input-group { display: block; }
+        .mf-input-group label {
+            font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px;
+            text-transform: uppercase; display: flex; align-items: flex-end; min-height: 2em;
+        }
+        .mf-input {
+            width: 100%; height: 46px; padding: 0 14px;
+            border: 2px solid var(--border); background: transparent;
+            color: var(--text-main); border-radius: 8px; font-size: 0.95rem; outline: none;
+        }
+        select.mf-input {
+            appearance: none; -webkit-appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 1.5L6 6.5L11 1.5" stroke="%23888888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+            background-repeat: no-repeat; background-position: right 15px center; padding-right: 40px;
+        }
+        .mf-input:focus { border-color: var(--primary); }
+        .mf-full-width { grid-column: 1 / -1; }
+        input[type="file"].mf-input { height: auto; padding: 10px 14px; cursor: pointer; }
+        input[type="file"].mf-input::file-selector-button {
+            background: var(--primary); color: white; border: none; padding: 6px 14px;
+            border-radius: 6px; margin-right: 12px; cursor: pointer; font-weight: 800;
+        }
+        body.mf-global-dark .mf-input-group label { color: #ffffff; }
+        body.mf-global-dark .mf-input, body.mf-global-dark .mf-search input, body.mf-global-dark .mf-sort select, body.mf-global-dark select option {
+            background-color: #1e1e1e; border-color: #444; color: #ffffff;
+        }
+
+        /* TOOLTIP */
+        .mf-tooltip-container {
+            position: relative; display: inline-flex; justify-content: center; align-items: center;
+            cursor: help; background: var(--primary); color: white; border-radius: 50%;
+            width: 18px; height: 18px; font-size: 0.75rem; font-weight: bold; margin-left: 6px;
+        }
+        .mf-tooltip-text {
+            visibility: hidden; width: 280px; background-color: var(--bg-card); color: var(--text-main);
+            text-align: left; border-radius: 8px; padding: 14px; position: absolute; z-index: 999;
+            bottom: 140%; left: 50%; margin-left: -140px; opacity: 0; transition: opacity 0.25s;
+            font-size: 0.84rem; font-weight: normal; line-height: 1.5;
+            border: 1px solid var(--border); box-shadow: 0 10px 25px rgba(0,0,0,0.5); pointer-events: none;
+        }
+        .mf-tooltip-container:hover .mf-tooltip-text { visibility: visible; opacity: 1; }
+        .mf-tooltip-bottom .mf-tooltip-text { bottom: auto; top: 140%; }
+
+        .mf-btn-main {
+            background: var(--primary); color: white; border: none; padding: 13px; border-radius: 8px;
+            font-weight: 700; cursor: pointer; width: 100%; transition: all 0.2s ease;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .mf-btn-main:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .mf-btn-main.editing { background: #e6a800; }
+
+        /* CONTROLS */
+        .mf-controls {
+            display: grid; grid-template-columns: 1fr auto; gap: 15px; margin-bottom: 24px;
+            width: 100%; align-items: center;
+        }
+        .mf-search input {
+            width: 100%; padding: 0 15px 0 42px; border: 1px solid var(--border);
+            background: var(--bg-card); color: var(--text-main); border-radius: 8px; outline: none; height: 45px;
+        }
+        .mf-sort { display: flex; gap: 10px; flex-wrap: wrap; }
+        .mf-sort select {
+            width: auto; min-width: 150px; padding: 0 38px 0 16px; border: 1px solid var(--border);
+            background: var(--bg-card); color: var(--text-main); border-radius: 8px; cursor: pointer; height: 45px;
+            appearance: none; -webkit-appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg width="12" height="8" viewBox="0 0 12 8" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 1.5L6 6.5L11 1.5" stroke="%23888888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+            background-repeat: no-repeat; background-position: right 14px center;
+        }
+        .mf-sort select:hover, .mf-search input:hover { border-color: var(--primary); }
+
+        #btnBulkManage, #btnTagFilter, #btnRandomPick {
+            height: 45px; padding: 0 14px; background: transparent; color: var(--primary);
+            border: 2px solid var(--primary); border-radius: 8px; font-weight: bold; font-size: 0.9rem;
+            cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s, transform 0.15s;
+        }
+        #btnBulkManage:hover, #btnTagFilter:hover, #btnRandomPick:hover { background: rgba(211,84,0,0.1); transform: translateY(-1px); }
+        #btnTagFilter.active { background: rgba(211,84,0,0.18); }
+
+        /* GRID & CARDS */
+        .mf-grid { display: grid; gap: 22px; width: 100%; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+        .mf-card {
+            background: var(--bg-card); border-radius: 12px; box-shadow: var(--shadow);
+            transition: all 0.25s ease; display: flex; flex-direction: column; position: relative;
+            border: 1px solid var(--border); z-index: 1;
+        }
+        .mf-card:hover { transform: translateY(-6px); box-shadow: 0 18px 36px rgba(0,0,0,0.45); border-color: var(--primary); z-index: 20; }
+        .mf-card.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(211,84,0,0.45); }
+        .mf-card.selected::before {
+            content: "✓"; position: absolute; top: -10px; left: -10px; background: var(--primary);
+            color: white; width: 32px; height: 32px; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; font-weight: 900; z-index: 15;
+        }
+        .mf-card.selectable { cursor: pointer; }
+        .mf-card.selectable .mf-btn-read, .mf-card.selectable .mf-new-btn,
+        .mf-card.selectable .mf-icon-btn, .mf-card.selectable .mf-status-badge,
+        .mf-card.selectable .mf-autotrack-absolute, .mf-card.selectable .mf-favorite-absolute,
+        .mf-card.selectable a { pointer-events: none; opacity: 0.45; }
+
+        #bulkActionBar {
+            position: sticky; top: 15px; z-index: 900; background: var(--bg-card);
+            border: 2px solid var(--primary); border-radius: 12px; padding: 14px 22px; margin-bottom: 22px;
+            display: none; justify-content: center; align-items: center; gap: 10px; flex-direction: column;
+            width: max-content; max-width: 100%; margin-left: auto; margin-right: auto;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+        }
+        .mf-bulk-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
+
+        .mf-card-image-wrapper { position: relative; display: block; overflow: hidden; background: #262626; border-radius: 12px 12px 0 0; }
+        .mf-card-image { width: 100%; height: 270px; object-fit: cover; transition: transform 0.35s ease; display: block; }
+        .mf-card:hover .mf-card-image { transform: scale(1.06); }
+        .mf-card-content { padding: 14px; flex-grow: 1; display: flex; flex-direction: column; }
+        .mf-card-title { font-weight: 700; font-size: 1.02rem; margin-bottom: 8px; color: var(--text-main); line-height: 1.35; }
+
+        .mf-favorite-absolute {
+            position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+            border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; color: white; transition: 0.2s; z-index: 5;
+        }
+        .mf-favorite-absolute:hover { transform: scale(1.1); background: rgba(0,0,0,0.85); }
+        .mf-favorite-absolute.active { color: #e74c3c; }
+        .mf-favorite-absolute.active svg { fill: #e74c3c; }
+
+        .mf-autotrack-absolute {
+            position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px);
+            border: none; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center;
+            justify-content: center; cursor: pointer; color: white; transition: 0.2s; z-index: 5;
+        }
+        .mf-autotrack-absolute:hover { transform: scale(1.1); background: rgba(0,0,0,0.85); }
+        .mf-autotrack-absolute.active { color: #d35400; background: rgba(0,0,0,0.85); }
+        .mf-autotrack-absolute.active svg { fill: #d35400; stroke: #d35400; }
+
+        .mf-status-badge {
+            position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+            padding: 5px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.5px; color: white; z-index: 5;
+            white-space: nowrap; cursor: pointer; transition: transform 0.2s;
+        }
+        .mf-status-badge:hover { transform: translateX(-50%) scale(1.05); }
+        .mf-status-badge.bg-reading { background: rgba(211, 84, 0, 0.88); }
+        .mf-status-badge.bg-completed { background: rgba(39, 174, 96, 0.88); }
+        .mf-status-badge.bg-hiatus { background: rgba(127, 140, 141, 0.88); }
+        .mf-status-badge.bg-plan_to_read { background: rgba(142, 68, 173, 0.88); }
+
+        .mf-btn-read, .mf-new-btn {
+            text-decoration: none; font-weight: 700; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            gap: 6px; transition: background 0.2s, transform 0.2s; border: none;
+            font-size: 0.88rem; cursor: pointer; color: white; flex: 1; padding: 10px 12px; line-height: 1;
+        }
+        .mf-btn-read { background: var(--primary); }
+        .mf-btn-read:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .mf-new-btn { background: var(--accent-red); animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(214, 54, 56, 0.75); }
+            50% { box-shadow: 0 0 18px 6px rgba(214, 54, 56, 0.35); }
+            100% { box-shadow: 0 0 0 0 rgba(214, 54, 56, 0); }
+        }
+
+        .mf-chapter-row {
+            display: flex; align-items: center; justify-content: center; margin-top: auto; margin-bottom: 10px;
+            background: rgba(125,125,125,0.06); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border);
+        }
+        body.mf-global-dark .mf-chapter-row { background: #222222; }
+        .mf-badge { color: var(--primary); font-size: 0.88rem; font-weight: 800; }
+
+        .mf-nomatch-badge {
+            position: absolute; top: 205px; left: 50%; transform: translateX(-50%);
+            background: #e6a800; color: #fff; font-size: 0.65rem; font-weight: 800;
+            padding: 4px 10px; border-radius: 12px; cursor: pointer; z-index: 100;
+            white-space: nowrap; text-transform: uppercase; box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .mf-actions { border-top: 1px solid var(--border); padding-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .mf-actions-right { display: flex; gap: 2px; background: rgba(125,125,125,0.06); padding: 4px 6px; border-radius: 8px; margin-left: 8px; align-items: center; }
+        .mf-icon-btn { cursor: pointer; opacity: 0.7; padding: 3px; transition: 0.2s; display: inline-flex; align-items: center; }
+        .mf-icon-btn:hover { opacity: 1; transform: scale(1.12); }
+        .mf-icon-btn svg { width: 15px; height: 15px; }
+        .mf-edit { color: #e6a800; }
+        .mf-share { color: #3498db; }
+        .mf-delete { color: #dc3232; }
+
+        /* TAGS STYLES */
+        .mf-tag-badge-row {
+            display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+            background: rgba(125,125,125,0.06); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border);
+            transition: box-shadow 0.2s, border-color 0.2s, transform 0.15s;
+        }
+        body.mf-global-dark .mf-tag-badge-row { background: #222222; }
+        .mf-tag-badge-row.has-tags { cursor: pointer; }
+        .mf-tag-badge-row.has-tags:hover { border-color: rgba(211,84,0,0.5); transform: scale(1.03); }
+        .mf-tag-badge-row.no-tags { opacity: 0.4; }
+        .mf-tag-pill {
+            display: inline-flex; align-items: center; background: rgba(211,84,0,0.12); color: var(--primary);
+            border: 1px solid rgba(211,84,0,0.3); border-radius: 20px; padding: 3px 10px; font-size: 0.75rem; font-weight: 700;
+        }
+        .mf-tag-section-label { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin: 14px 0 8px 0; }
+        .mf-tag-grid { display: flex; flex-wrap: wrap; gap: 7px; max-height: 220px; overflow-y: auto; padding-right: 4px; }
+        .mf-tag-option {
+            display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 20px;
+            cursor: pointer; border: 1.5px solid var(--border); font-size: 0.8rem; font-weight: 600;
+            color: var(--text-muted); transition: all 0.15s ease; user-select: none;
+        }
+        .mf-tag-option:hover { border-color: var(--primary); color: var(--primary); }
+        .mf-tag-option.active { background: rgba(211,84,0,0.15); color: var(--primary); border-color: var(--primary); font-weight: 700; }
+        .mf-tag-option.active::before { content: "✓ "; font-size: 0.7rem; }
+        .mf-tag-custom-input-row { display: flex; gap: 8px; margin-top: 10px; }
+        .mf-tag-custom-input-row input {
+            flex: 1; height: 38px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: 8px;
+            background: rgba(125,125,125,0.08); color: var(--text-main); font-size: 0.9rem; outline: none;
+        }
+        .mf-tag-custom-input-row button {
+            height: 38px; padding: 0 14px; border-radius: 8px; background: var(--primary); color: white;
+            border: none; font-weight: 700; cursor: pointer;
+        }
+        .mf-tag-modal-actions { display: flex; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+        #allTagsPopup {
+            display: none; position: fixed; z-index: 999999; background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 18px 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.6); width: 320px; max-width: 90vw;
+            left: 50%; top: 50%; transform: translate(-50%, -50%);
+        }
+        #allTagsPopup .mf-popup-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        #allTagsPopup .mf-all-tags-list { display: flex; flex-wrap: wrap; gap: 7px; }
+        #mfTagFilterBanner {
+            display: none; align-items: center; justify-content: space-between; background: rgba(211,84,0,0.12);
+            border: 1px solid rgba(211,84,0,0.35); border-radius: 8px; padding: 8px 16px; margin-bottom: 14px;
+            font-size: 0.85rem; color: var(--primary); font-weight: 600;
+        }
+        #mfTagFilterBanner button {
+            background: none; border: 1px solid rgba(211,84,0,0.4); color: var(--primary);
+            font-weight: 700; cursor: pointer; font-size: 0.8rem; border-radius: 6px; padding: 3px 10px;
+        }
+
+        /* TOAST & MODALS */
+        .mf-toast-container { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 99999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .mf-toast { background: #2b2b2b; color: white; padding: 12px 24px; border-radius: 50px; font-weight: 600; font-size: 0.9rem; box-shadow: 0 10px 30px rgba(0,0,0,0.4); border: 1px solid #444; }
+        .mf-modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(2px);
+            z-index: 10000; align-items: center; justify-content: center; padding: 16px;
+        }
+        .mf-modal {
+            background: var(--bg-card); padding: 26px; border-radius: 14px; width: 100%; max-width: 460px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.45); text-align: center; border: 1px solid var(--border);
+            max-height: 90vh; overflow-y: auto;
+        }
+        .mf-modal h3 { margin-top: 0; margin-bottom: 10px; color: var(--text-main); font-weight: 800; }
+        .mf-modal p { color: var(--text-muted); margin-bottom: 20px; font-size: 0.94rem; }
+        .mf-modal-actions { display: flex; gap: 10px; justify-content: center; }
+        .mf-btn-modal-cancel { background: transparent; border: 2px solid var(--border); color: var(--text-muted); padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+        .mf-btn-modal-delete { background: var(--accent-red); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+
+        .mf-modal-tabs { display: flex; margin-bottom: 18px; border-bottom: 2px solid var(--border); }
+        .mf-tab-btn { flex: 1; background: transparent; border: none; color: var(--text-muted); font-weight: 700; padding: 10px; cursor: pointer; text-transform: uppercase; font-size: 0.85rem; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+        .mf-tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+        .mf-tab-content { display: none; }
+        .mf-tab-content.active { display: block; }
+        .mf-import-box { border: 2px dashed var(--border); border-radius: 12px; padding: 20px; margin-bottom: 14px; background: rgba(125,125,125,0.04); text-align: center; }
+
+        @media (max-width: 700px) {
+            .mf-form-grid, .mf-controls { grid-template-columns: 1fr; }
+            .mf-toolbar { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+<div class="mf-dashboard" id="mfApp">
+    <!-- TOP HEADER -->
+    <div class="mf-top-header">
+        <div class="mf-brand-group">
+            <a href="/" class="mf-brand-logo">Manga<span>Flow</span></a>
+            <h2 style="margin:0; font-weight:800; font-size:1.35rem; color:var(--text-muted);">My Library</h2>
+        </div>
+        <div class="mf-header-actions">
+            <a href="/admin" id="mfAdminBtn" class="mf-btn-header" style="display:none; background:#7B2FBE;">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                Admin
+            </a>
+            <a href="/discover" class="mf-btn-header" style="background:#b94a00;">
+                ✨ Discover
+            </a>
+            <a href="/calendar" class="mf-btn-header" style="background:#2e5a88;">
+                📅 Calendar
+            </a>
+            <a href="/stats" class="mf-btn-header" style="background:#1f6f54;">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                Stats
+            </a>
+            <a href="/health" class="mf-btn-header" style="background:#2c3e50;">
+                <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                Engine Health
+            </a>
+            <button class="mf-btn-header" onclick="openAddModal()">+ Add Manga</button>
+            <button class="mf-theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark Mode"></button>
+            <div class="mf-user-pill">
+                <span id="mfUsernameDisplay">...</span>
+                <button class="mf-logout-btn" onclick="logoutUser()" title="Sign out">Logout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOOLBAR: MANUAL ENGINES + COLLECTION COUNT -->
+    <div class="mf-toolbar">
+        <div class="mf-engine-actions">
+            <button id="btnRunSync" class="mf-engine-btn" onclick="triggerManualSync()">
+                <svg id="syncIcon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+                <span id="syncBtnLabel">Sync Chapters</span>
+            </button>
+            <button id="btnRunEnrich" class="mf-engine-btn secondary" onclick="triggerManualEnrich()">
+                <svg id="enrichIcon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                <span id="enrichBtnLabel">Fetch Covers</span>
+            </button>
+        </div>
+
+        <div class="mf-collection-pill">
+            <span>Collection:</span>
+            <strong id="slotCounter">0 Series</strong>
+        </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="mf-controls">
+        <div class="mf-search" style="position:relative;">
+            <svg width="18" height="18" fill="none" stroke="var(--text-muted)" stroke-width="2" viewBox="0 0 24 24" style="position:absolute; left:14px; top:13px;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="text" id="searchInput" placeholder="Search collection..." onkeyup="filterLibrary()">
+        </div>
+        <div class="mf-sort">
+            <select id="filterSelect" onchange="filterLibrary()">
+                <option value="all" selected>Library: All Manga</option>
+                <option value="new_chapters">✨ New Chapter Released</option>
+                <option value="unsupported">⛔ Unsupported Providers</option>
+                <option value="favorites">❤️ Favorites Only</option>
+                <option value="no_cover">🖼️ Missing Covers</option>
+                <option value="tracked">⚙️ Auto-Tracked Only</option>
+                <option value="reading">📖 Currently Reading</option>
+                <option value="plan_to_read">📅 Plan to Read</option>
+                <option value="completed">✅ Completed</option>
+                <option value="hiatus">⏸️ On Hiatus</option>
+            </select>
+            <select id="sortSelect" onchange="filterLibrary()">
+                <option value="none" selected>Sort: Default</option>
+                <option value="newest">Sort: Latest Added</option>
+                <option value="az">Sort: A to Z</option>
+                <option value="za">Sort: Z to A</option>
+            </select>
+            <button id="btnBulkManage" onclick="toggleSelectionMode()">Manage</button>
+            <button id="btnTagFilter" onclick="openTagFilterModal()" title="Filter by Tags">🏷️ Tags</button>
+            <button id="btnRandomPick" onclick="openRandomPick()" title="Pick a random manga from your current filter">🎲 Random</button>
+        </div>
+    </div>
+
+    <!-- ACTIVE TAG FILTER BANNER -->
+    <div id="mfTagFilterBanner">
+        <span id="mfTagFilterLabel">🏷️ Tag filter active</span>
+        <button onclick="clearTagFilter()">✕ Clear Filter</button>
+    </div>
+
+    <!-- BULK ACTION BAR -->
+    <div id="bulkActionBar">
+        <div style="font-weight:900; font-size:1.05rem; color:var(--text-main);"><span id="bulkCount">0</span> Selected</div>
+        <div class="mf-bulk-actions">
+            <button id="btnBulkSelectAll" class="mf-btn-header" style="background:#2c3e50; padding:8px 12px;" onclick="toggleSelectAllVisible()">Select All</button>
+            <select id="bulkStatus" class="mf-input" style="height:36px; width:auto; min-width:130px;">
+                <option value="">Status...</option>
+                <option value="reading">Reading</option>
+                <option value="plan_to_read">Plan to Read</option>
+                <option value="completed">Completed</option>
+                <option value="hiatus">Hiatus</option>
+            </select>
+            <button class="mf-btn-header" style="background:#27ae60; padding:8px 12px;" onclick="bulkChangeStatus()">Apply</button>
+            <button class="mf-btn-header" style="background:#e6a800; padding:8px 12px;" onclick="bulkToggleFavorite()">★ Fav</button>
+            <button class="mf-btn-header" style="background:#7B2FBE; padding:8px 12px;" onclick="openBulkTagModal()">🏷️ Tag</button>
+            <button class="mf-btn-header" style="background:#d35400; padding:8px 12px;" onclick="bulkToggleAutoTrack()">🔔 Track</button>
+            <button class="mf-btn-header" style="background:#d63638; padding:8px 12px;" onclick="bulkDeleteConfirm()">Delete</button>
+            <button class="mf-btn-header" style="background:transparent; color:var(--text-muted); border:1px solid var(--border); padding:8px 12px; box-shadow:none;" onclick="toggleSelectionMode()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- LIBRARY GRID -->
+    <div id="mfGrid" class="mf-grid">
+        <p style="color:var(--text-muted); grid-column:1/-1; text-align:center; padding:40px;">Loading library...</p>
+    </div>
+
+    <!-- FOOTER -->
+    <div style="text-align:center; margin-top:45px; padding-top:18px; border-top:1px solid var(--border); color:var(--text-muted); font-size:0.85rem;">
+        MangaFlow Local Edition (Self-Hosted)
+    </div>
+</div>
+
+<!-- ADD / IMPORT / EXPORT MODAL -->
+<div id="addModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:600px; text-align:left; padding:28px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 id="formTitle" style="margin:0; font-size:1.35rem;">Add New Manga</h3>
+            <button onclick="closeAddModal()" style="border:none; background:transparent; font-size:2rem; line-height:1; color:var(--text-muted); cursor:pointer;">&times;</button>
+        </div>
+
+        <div class="mf-modal-tabs">
+            <button id="btnTabSingle" class="mf-tab-btn active" onclick="switchTab('single')">Single</button>
+            <button id="btnTabImport" class="mf-tab-btn" onclick="switchTab('import')">Import</button>
+            <button id="btnTabExport" class="mf-tab-btn" onclick="switchTab('export')">Export</button>
+            <button id="btnTabBookmarklet" class="mf-tab-btn" onclick="switchTab('bookmarklet')">Bookmarklet</button>
+            <button id="btnTabExtension" class="mf-tab-btn" onclick="switchTab('extension')">Extension</button>
+        </div>
+
+        <!-- TAB: SINGLE -->
+        <div id="tab-single" class="mf-tab-content active">
+            <input type="hidden" id="mfEditId" value="">
+            <div class="mf-form-grid">
+                <div class="mf-input-group mf-full-width">
+                    <label>Manga Title</label>
+                    <input type="text" id="mfTitle" class="mf-input" placeholder="e.g. Solo Leveling">
+                </div>
+                <div class="mf-input-group">
+                    <label>Chapter URL</label>
+                    <input type="url" id="mfUrl" class="mf-input" placeholder="https://..." oninput="detectChapter()">
+                </div>
+                <div class="mf-input-group">
+                    <label>Current Chapter</label>
+                    <input type="number" step="any" id="mfChapter" class="mf-input" placeholder="1" value="1">
+                </div>
+                <div class="mf-input-group">
+                    <label>Reading Status</label>
+                    <select id="mfStatus" class="mf-input">
+                        <option value="reading">📖 Currently Reading</option>
+                        <option value="plan_to_read">📅 Plan to Read</option>
+                        <option value="completed">✅ Completed</option>
+                        <option value="hiatus">⏸️ On Hiatus</option>
+                    </select>
+                </div>
+                <div class="mf-input-group">
+                    <label>Cover Image URL (Optional)</label>
+                    <input type="url" id="mfCover" class="mf-input" placeholder="Image URL...">
+                </div>
+            </div>
+            <div style="display:flex; gap:12px; margin-top:20px;">
+                <button onclick="handleFormSubmit()" class="mf-btn-main" id="btnSubmit" style="flex:1;">+ Add to Library</button>
+                <button id="cancelEdit" class="mf-btn-modal-cancel" onclick="closeAddModal()" style="display:none; flex:0.4;">Cancel</button>
+            </div>
+        </div>
+
+        <!-- TAB: IMPORT -->
+        <div id="tab-import" class="mf-tab-content">
+            <div class="mf-import-box">
+                <h4 style="margin:0 0 6px 0; color:var(--text-main);">1. Upload Bookmark HTML</h4>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 12px 0;">Export bookmarks from Chrome, Firefox, or Edge and select a folder to import.</p>
+                <input type="file" id="mfBookmarkInput" accept=".html" class="mf-input" style="margin-bottom:12px;" onchange="resetBookmarkUI()">
+                <button class="mf-btn-main" id="btnImportBookmark" onclick="processHTMLFile()">Analyze Bookmarks</button>
+                <div id="mfBookmarkFolderSelection" style="display:none; margin-top:14px; text-align:left; border-top:1px solid var(--border); padding-top:14px;">
+                    <label style="font-size:0.85rem; color:var(--text-main); font-weight:bold; display:block; margin-bottom:8px;">Select Folder to Import:</label>
+                    <select id="mfBookmarkFolderDropdown" class="mf-input" style="margin-bottom:12px;"></select>
+                    <button class="mf-btn-main" style="background:#e6a800;" onclick="executeBookmarkFolderImport()">Import Selected Folder</button>
+                </div>
+            </div>
+
+            <div class="mf-import-box" style="margin-bottom:0;">
+                <h4 style="margin:0 0 6px 0; color:var(--text-main);">2. Upload CSV File</h4>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 12px 0;">
+                    Import a MangaFlow CSV backup or spreadsheet. <a href="#" onclick="downloadTemplate(); return false;" style="color:var(--primary); font-weight:bold;">Download Template</a>
+                </p>
+                <input type="file" id="mfCsvInput" accept=".csv" class="mf-input" style="margin-bottom:12px;">
+                <button class="mf-btn-main" id="btnImportCsv" onclick="processCSVFile()">Process CSV</button>
+            </div>
+            <div id="importStatusLog" style="margin-top:14px; font-size:0.92rem; font-weight:bold; color:var(--primary);"></div>
+        </div>
+
+        <!-- TAB: EXPORT -->
+        <div id="tab-export" class="mf-tab-content">
+            <div class="mf-import-box" style="margin-bottom:0;">
+                <h4 style="margin:0 0 6px 0; color:var(--text-main);">Backup Your Library</h4>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin:0 0 14px 0;">Download your entire manga library as a CSV file (compatible with Bulk Import).</p>
+                <button class="mf-btn-main" onclick="processExport()">Download CSV Backup</button>
+            </div>
+        </div>
+
+        <!-- TAB: BOOKMARKLET -->
+        <div id="tab-bookmarklet" class="mf-tab-content">
+            <div class="mf-import-box" style="margin-bottom:0;">
+                <h4 style="margin:0 0 8px 0; color:var(--text-main);">One-Click Browser Bookmarklet</h4>
+                <p style="font-size:0.86rem; color:var(--text-muted); margin:0 0 16px 0; line-height:1.5;">
+                    Drag the button below onto your browser's bookmarks bar. Whenever you are reading a manga on any site, click it to send the page straight to this MangaFlow server (<code id="bmOriginPreview"></code>) to add or update your chapter automatically!
+                </p>
+                <a id="mfBookmarkletLink" href="#" class="mf-btn-header" style="justify-content:center; padding:12px 22px; font-size:0.95rem; cursor:grab;" onclick="event.preventDefault(); showToast('Drag this button to your bookmarks bar!');">
+                    📚 Send to MangaFlow
+                </a>
+                <p style="font-size:0.78rem; color:var(--text-muted); margin:14px 0 0 0;">
+                    Works dynamically with whatever URL or port you host MangaFlow on.
+                </p>
+            </div>
+        </div>
+
+        <!-- TAB: BROWSER EXTENSION -->
+        <div id="tab-extension" class="mf-tab-content">
+            <div class="mf-import-box" style="margin-bottom:0; text-align:left;">
+                <h4 style="margin:0 0 6px 0; color:var(--text-main);">🧩 Zero-Click Auto-Tracking Extension (Optional)</h4>
+                <p style="font-size:0.84rem; color:var(--text-muted); margin:0 0 14px 0; line-height:1.5;">
+                    When enabled, this lightweight Chrome/Edge/Brave/Firefox extension watches chapter URLs you visit and silently updates your chapter progress in MangaFlow for series already in your library. You can turn it off anytime here or inside the extension popup.
+                </p>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+                    <span style="font-weight:700; font-size:0.88rem;">Server Auto-Tracking:</span>
+                    <button id="btnToggleExt" class="mf-btn-header" style="background:#2c3e50;" onclick="toggleExtensionEnabled()">Loading...</button>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label style="display:block; font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px;">Your Personal API Token</label>
+                    <div style="display:flex; gap:8px;">
+                        <input type="text" id="extTokenInput" readonly class="mf-input" style="height:38px; font-size:0.82rem;">
+                        <button class="mf-btn-header" style="background:#2c3e50; box-shadow:none; padding:6px 12px;" onclick="copyExtToken()">Copy</button>
+                        <button class="mf-btn-header" style="background:#555; box-shadow:none; padding:6px 12px;" onclick="regenExtToken()" title="Generate a new token">Reset</button>
+                    </div>
+                </div>
+
+                <a id="extDownloadBtn" href="#" class="mf-btn-main" style="display:block; text-align:center; text-decoration:none; margin-bottom:12px;">⬇ Download Pre-Configured Extension (.zip)</a>
+
+                <ol style="font-size:0.8rem; color:var(--text-muted); padding-left:18px; margin:0; line-height:1.55;">
+                    <li>Unzip the downloaded <code>mangaflow-extension.zip</code> folder.</li>
+                    <li>Open <code>chrome://extensions</code> (or <code>edge://extensions</code>), turn on <b>Developer mode</b>, and click <b>Load unpacked</b>.</li>
+                    <li>Select the unzipped <code>mangaflow-extension</code> folder. Your server URL and token are already pre-filled!</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- BROKEN PROVIDER SEARCH HELPER MODAL -->
+<div id="providerHelperModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:520px; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0;">🔍 Find Healthy Provider</h3>
+            <button onclick="closeProviderHelper()" style="background:none; border:none; font-size:1.8rem; cursor:pointer; color:var(--text-muted);">&times;</button>
+        </div>
+        <p id="phSubtitle" style="margin-bottom:14px; font-size:0.9rem;">Search for this series on a healthy provider, then paste the new chapter URL below.</p>
+        <input type="hidden" id="phMangaId">
+        <div style="margin-bottom:14px;">
+            <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:var(--text-muted); margin-bottom:8px;">Search on Healthy Providers</div>
+            <div id="phDomainList" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+        <div style="border-top:1px solid var(--border); padding-top:14px; margin-top:14px;">
+            <label style="display:block; font-size:0.78rem; font-weight:700; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Paste New Chapter URL</label>
+            <input type="url" id="phNewUrl" class="mf-input" placeholder="https://healthy-provider.com/manga/chapter-..." style="margin-bottom:12px;">
+            <div class="mf-modal-actions" style="justify-content:flex-end;">
+                <button class="mf-btn-modal-cancel" onclick="closeProviderHelper()">Cancel</button>
+                <button class="mf-btn-header" onclick="saveReplacementUrl()">Save New URL</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div id="deleteModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:380px;">
+        <h3 id="deleteModalTitle">Delete Manga?</h3>
+        <p id="deleteModalDesc">Are you sure you want to remove this manga from your library? This action cannot be undone.</p>
+        <div class="mf-modal-actions">
+            <button class="mf-btn-modal-cancel" onclick="closeDeleteModal()">Cancel</button>
+            <button class="mf-btn-modal-delete" onclick="confirmDelete()">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- WELCOME BACK MODAL -->
+<div id="welcomeBackModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:440px;">
+        <p style="font-size:0.85rem; color:var(--primary); text-transform:uppercase; font-weight:bold; margin-bottom:4px;">Session Ended</p>
+        <h3 id="wbMangaTitle" style="margin-top:0;">Welcome Back!</h3>
+        <p style="margin-bottom:14px;">Paste the URL of the chapter you ended on to update your library progress.</p>
+        <input type="url" id="wbChapterUrl" class="mf-input" placeholder="https://..." style="margin-bottom:14px;">
+        <input type="hidden" id="wbMangaId">
+        <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:18px;">
+            <input type="checkbox" id="wbAutoTrack" style="width:18px; height:18px; cursor:pointer; accent-color:#d35400;">
+            <label for="wbAutoTrack" style="font-size:0.9rem; color:var(--text-main); font-weight:bold; cursor:pointer;">🔔 Enable Chapter Sync for this series</label>
+        </div>
+        <div id="wbStatusLog" style="margin-bottom:12px; font-size:0.9rem; font-weight:bold; display:none;"></div>
+        <div class="mf-modal-actions">
+            <button class="mf-btn-modal-cancel" style="flex:1;" onclick="closeWelcomeBackModal()">Skip</button>
+            <button class="mf-btn-main" style="flex:1;" onclick="processWelcomeBackLink()">Update Manga</button>
+        </div>
+    </div>
+</div>
+
+<!-- INSTRUCTION MODAL -->
+<div id="instructionModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:440px;">
+        <p style="font-size:0.85rem; color:var(--primary); text-transform:uppercase; font-weight:bold; margin-bottom:4px;">Quick Tip</p>
+        <h3 style="margin-top:0;">Before You Go!</h3>
+        <p>When you finish reading, copy the URL of the chapter where you leave off before closing the tab. MangaFlow will prompt you for that URL when you return so your progress stays saved.</p>
+        <div class="mf-modal-actions">
+            <button class="mf-btn-main" onclick="confirmReadInstruction()">Got it, Let's Read!</button>
+        </div>
+    </div>
+</div>
+
+<!-- TAG MANAGER MODAL -->
+<div id="tagManagerModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:540px; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <h3 style="margin:0;">🏷️ Manage Tags</h3>
+            <button onclick="closeTagManager()" style="background:none; border:none; font-size:1.8rem; cursor:pointer; color:var(--text-muted);">&times;</button>
+        </div>
+        <p id="tagManagerSubtitle" style="margin-bottom:14px;">Select tags for this manga.</p>
+        <p class="mf-tag-section-label">Default Genres</p>
+        <div class="mf-tag-grid" id="tagGenreGrid"></div>
+        <p class="mf-tag-section-label">Themes &amp; Tropes</p>
+        <div class="mf-tag-grid" id="tagThemeGrid"></div>
+        <p class="mf-tag-section-label">Custom Tags</p>
+        <div class="mf-tag-grid" id="tagCustomGrid"></div>
+        <div class="mf-tag-custom-input-row">
+            <input type="text" id="singleTagCustomInput" placeholder="Add a custom tag..." maxlength="30" onkeydown="if(event.key==='Enter') addSingleCustomTag()">
+            <button onclick="addSingleCustomTag()">+ Add</button>
+        </div>
+        <div class="mf-tag-modal-actions">
+            <button class="mf-btn-modal-cancel" style="flex:1;" onclick="closeTagManager()">Cancel</button>
+            <button class="mf-btn-header" style="flex:2; justify-content:center;" onclick="saveTagsForManga()">Save Tags</button>
+        </div>
+    </div>
+</div>
+
+<!-- BULK TAG MODAL -->
+<div id="bulkTagModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:540px; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <h3 style="margin:0;">🏷️ Bulk Tag</h3>
+            <button onclick="closeBulkTagModal()" style="background:none; border:none; font-size:1.8rem; cursor:pointer; color:var(--text-muted);">&times;</button>
+        </div>
+        <p id="bulkTagSubtitle" style="margin-bottom:14px;">Apply tags across selected mangas.</p>
+        <p class="mf-tag-section-label">Default Genres</p>
+        <div class="mf-tag-grid" id="bulkTagGenreGrid"></div>
+        <p class="mf-tag-section-label">Themes &amp; Tropes</p>
+        <div class="mf-tag-grid" id="bulkTagThemeGrid"></div>
+        <p class="mf-tag-section-label">Custom Tags</p>
+        <div class="mf-tag-grid" id="bulkTagCustomGrid"></div>
+        <div class="mf-tag-custom-input-row">
+            <input type="text" id="bulkTagCustomInput" placeholder="Add a custom tag..." maxlength="30" onkeydown="if(event.key==='Enter') addBulkCustomTag()">
+            <button onclick="addBulkCustomTag()">+ Add</button>
+        </div>
+        <div class="mf-tag-modal-actions">
+            <button class="mf-btn-modal-cancel" style="flex:1;" onclick="closeBulkTagModal()">Cancel</button>
+            <button class="mf-btn-header" style="flex:2; justify-content:center; background:#7B2FBE;" onclick="saveBulkTags()">Apply to Selected</button>
+        </div>
+    </div>
+</div>
+
+<!-- TAG FILTER MODAL -->
+<div id="tagFilterModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:540px; text-align:left;">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:5px;">
+            <h3 style="margin:0;">🏷️ Filter by Tags</h3>
+            <button onclick="clearTagFilter()" style="background:none; border:none; color:var(--primary); font-weight:700; cursor:pointer;">Clear All</button>
+        </div>
+        <p id="tagFilterActiveLabel" style="margin-bottom:14px;">Select one or more tags to filter your library.</p>
+        <p class="mf-tag-section-label">Default Genres</p>
+        <div class="mf-tag-grid" id="filterGenreGrid"></div>
+        <p class="mf-tag-section-label">Themes &amp; Tropes</p>
+        <div class="mf-tag-grid" id="filterThemeGrid"></div>
+        <p class="mf-tag-section-label">Custom Tags</p>
+        <div class="mf-tag-grid" id="filterCustomGrid"></div>
+        <div class="mf-tag-custom-input-row">
+            <input type="text" id="filterTagCustomInput" placeholder="Create a custom tag..." maxlength="30" onkeydown="if(event.key==='Enter') addFilterCustomTag()">
+            <button onclick="addFilterCustomTag()">+ Add</button>
+        </div>
+        <div class="mf-tag-modal-actions">
+            <button class="mf-btn-modal-cancel" style="flex:1;" onclick="closeTagFilterModal()">Cancel</button>
+            <button class="mf-btn-header" style="flex:2; justify-content:center;" onclick="applyTagFilter()">Apply Filter</button>
+        </div>
+    </div>
+</div>
+
+<!-- ALL TAGS POPUP -->
+<div id="allTagsPopup">
+    <div class="mf-popup-header">
+        <div style="font-size:0.78rem; font-weight:800; text-transform:uppercase; color:var(--text-muted);">🏷️ Tags</div>
+        <button onclick="document.getElementById('allTagsPopup').style.display='none'" style="background:none; border:none; cursor:pointer; color:var(--text-muted); font-size:1.3rem;">&times;</button>
+    </div>
+    <div class="mf-all-tags-list" id="allTagsPopupList"></div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div id="mfConfirmModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:400px;">
+        <h3>Confirm Action</h3>
+        <p id="mfConfirmDesc"></p>
+        <div class="mf-modal-actions">
+            <button class="mf-btn-modal-cancel" style="flex:1;" id="mfConfirmCancel">Cancel</button>
+            <button class="mf-btn-modal-delete" style="flex:1;" id="mfConfirmOk">Delete</button>
+        </div>
+    </div>
+</div>
+
+<!-- RANDOM PICK SPOTLIGHT MODAL -->
+<div id="randomPickModal" class="mf-modal-overlay">
+    <div class="mf-modal" style="max-width:400px; padding:24px;">
+        <p style="font-size:0.78rem; color:var(--primary); text-transform:uppercase; font-weight:800; letter-spacing:0.6px; margin:0 0 6px 0;">🎲 Pick For Me</p>
+        <img id="rpCover" src="" alt="Cover" style="width:170px; height:240px; object-fit:cover; border-radius:10px; margin:10px auto 14px auto; display:block; box-shadow:0 10px 25px rgba(0,0,0,0.45); border:1px solid var(--border);">
+        <h3 id="rpTitle" style="margin:0 0 8px 0; font-size:1.2rem;"></h3>
+        <div id="rpMeta" style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:14px;"></div>
+        <div id="rpTags" style="display:flex; justify-content:center; gap:6px; flex-wrap:wrap; margin-bottom:18px;"></div>
+        <div class="mf-modal-actions" style="flex-direction:column; gap:10px;">
+            <button id="rpReadBtn" class="mf-btn-main" style="width:100%;">Read Now</button>
+            <div style="display:flex; gap:10px; width:100%;">
+                <button class="mf-btn-header" style="flex:1; justify-content:center; background:#2c3e50; box-shadow:none;" onclick="openRandomPick()">🎲 Roll Again</button>
+                <button class="mf-btn-modal-cancel" style="flex:1;" onclick="closeRandomPick()">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="mf-toast-container" id="mfToastContainer"></div>
+
+<script src="/static/js/tags.js"></script>
+<script>
+    window.MangaFlow = { user: null };
+    let globalMangaList = [];
+    let lastFilteredList = [];
+    let unsupportedDomains = [];
+    let deleteTargetId = null;
+    let isSelectionMode = false;
+    let selectedMangaIds = new Set();
+    let activeReadSession = null;
+    let pendingReadUrl = null;
+    let parsedBookmarkDoc = null;
+    let filterDebounce = null;
+    let enginePollInterval = null;
+    let wasSyncRunning = false;
+    let wasEnrichRunning = false;
+
+    const FALLBACK_COVER = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='450' viewBox='0 0 300 450'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%232c2c2c'/%3E%3Cstop offset='100%25' stop-color='%23141414'/%3E%3C/linearGradient%3E%3ClinearGradient id='fg' x1='0%25' y1='0%25' x2='0%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23e67e22'/%3E%3Cstop offset='100%25' stop-color='%23d35400'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='300' height='450' fill='url(%23bg)'/%3E%3Crect width='260' height='410' x='20' y='20' fill='none' stroke='%23333' stroke-width='2' rx='10'/%3E%3Ctext x='150' y='200' font-family='system-ui, sans-serif' font-weight='900' font-size='85' fill='url(%23fg)' text-anchor='middle' dominant-baseline='middle'%3EMF%3C/text%3E%3Ctext x='150' y='270' font-family='system-ui, sans-serif' font-weight='700' font-size='16' fill='%23777' text-anchor='middle' letter-spacing='4'%3ENO COVER%3C/text%3E%3C/svg%3E";
+    const sunSVG = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+    const moonSVG = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+
+    async function apiFetch(url, options = {}) {
+        const res = await fetch(url, options);
+        if (res.status === 401) {
+            window.location.href = '/login';
+            throw new Error('Unauthorized');
+        }
+        return res;
+    }
+
+    document.addEventListener('DOMContentLoaded', async function() {
+        loadTheme();
+        initBookmarkletLink();
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+        try {
+            const meRes = await apiFetch('/api/auth/me');
+            const me = await meRes.json();
+            if (!me.authenticated) {
+                window.location.href = '/login';
+                return;
+            }
+            window.MangaFlow.user = me.user.username;
+            document.getElementById('mfUsernameDisplay').textContent = me.user.username;
+            if (me.user.is_admin) {
+                const adminBtn = document.getElementById('mfAdminBtn');
+                if (adminBtn) adminBtn.style.display = 'inline-flex';
+            }
+            if (me.user.schedule_blocked) {
+                document.getElementById('mfApp').innerHTML = `
+                    <div style="max-width:520px; margin:90px auto; text-align:center; background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:36px;">
+                        <div style="font-size:3rem; margin-bottom:12px;">⏰</div>
+                        <h2 style="margin:0 0 10px 0;">Reading Time Restricted</h2>
+                        <p style="color:var(--text-muted); line-height:1.5; margin-bottom:24px;">${escapeHtml(me.user.schedule_message)}</p>
+                        <button class="mf-btn-header" onclick="logoutUser()">Logout</button>
+                    </div>`;
+                return;
+            }
+            await fetchLibrary();
+            if (!handleIncomingBookmarklet()) {
+                checkActiveSession();
+            }
+            pollEngineStatus();
+        } catch (e) {}
+    });
+
+    function initBookmarkletLink() {
+        const origin = window.location.origin;
+        const preview = document.getElementById('bmOriginPreview');
+        if (preview) preview.textContent = origin;
+        const link = document.getElementById('mfBookmarkletLink');
+        if (link) {
+            const code = `javascript:(function(){window.open('${origin}/?bm_url='+encodeURIComponent(location.href)+'&bm_title='+encodeURIComponent(document.title),'_blank');})();`;
+            link.setAttribute('href', code);
+        }
+    }
+
+    function normalizeSeriesUrl(url) {
+        return String(url || '').trim().toLowerCase()
+            .replace(/\/chapter[-_]?\d+(?:\.\d+)?.*$/i, '')
+            .replace(/\/ch[-_]?\d+(?:\.\d+)?.*$/i, '')
+            .replace(/\/+$/, '');
+    }
+
+    function handleIncomingBookmarklet() {
+        const params = new URLSearchParams(window.location.search);
+        const bmUrl = params.get('bm_url');
+        if (!bmUrl) return false;
+        const bmTitle = (params.get('bm_title') || '').trim();
+        window.history.replaceState({}, document.title, '/');
+
+        const normIncoming = normalizeSeriesUrl(bmUrl);
+        const match = globalMangaList.find(m =>
+            normalizeSeriesUrl(m.manga_url) === normIncoming ||
+            (bmTitle && m.manga_title && bmTitle.toLowerCase().includes(m.manga_title.toLowerCase()))
+        );
+
+        if (match) {
+            activeReadSession = { id: match.id, title: match.manga_title, url: bmUrl, timestamp: Date.now() };
+            document.getElementById('wbMangaTitle').textContent = 'Update ' + match.manga_title;
+            document.getElementById('wbMangaId').value = match.id;
+            document.getElementById('wbChapterUrl').value = bmUrl;
+            document.getElementById('wbAutoTrack').checked = !!match.auto_check_enabled;
+            document.getElementById('wbStatusLog').style.display = 'none';
+            document.getElementById('welcomeBackModal').style.display = 'flex';
+        } else {
+            openAddModal();
+            document.getElementById('mfTitle').value = bmTitle.replace(/\s*[-|]\s*(?:chapter|ch\.?)\s*\d+.*$/i, '').trim() || bmTitle;
+            document.getElementById('mfUrl').value = bmUrl;
+            detectChapter();
+        }
+        return true;
+    }
+
+    function loadTheme() {
+        const saved = localStorage.getItem('mf_theme');
+        const btn = document.getElementById('themeToggleBtn');
+        if (saved !== 'light') {
+            document.body.classList.add('mf-global-dark');
+            btn.innerHTML = sunSVG;
+        } else {
+            document.body.classList.remove('mf-global-dark');
+            btn.innerHTML = moonSVG;
+        }
+    }
+
+    function toggleTheme() {
+        document.body.classList.toggle('mf-global-dark');
+        const isDark = document.body.classList.contains('mf-global-dark');
+        localStorage.setItem('mf_theme', isDark ? 'dark' : 'light');
+        document.getElementById('themeToggleBtn').innerHTML = isDark ? sunSVG : moonSVG;
+    }
+
+    async function logoutUser() {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/login';
+    }
+
+    function showToast(msg) {
+        const container = document.getElementById('mfToastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'mf-toast';
+        toast.textContent = msg;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 3200);
+    }
+
+    // ===================== MANUAL ENGINES =====================
+    async function triggerManualSync() {
+        const btn = document.getElementById('btnRunSync');
+        btn.disabled = true;
+        try {
+            const res = await apiFetch('/api/engine/sync', { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok) {
+                btn.disabled = false;
+                showToast('⚠️ ' + (data.detail || 'Sync restricted.'));
+                return;
+            }
+            showToast(data.started ? '🔄 Chapter sync started...' : data.message);
+            wasSyncRunning = true;
+            startEnginePolling();
+        } catch (e) {
+            btn.disabled = false;
+            showToast('❌ Failed to start chapter sync.');
+        }
+    }
+
+    async function triggerManualEnrich() {
+        const btn = document.getElementById('btnRunEnrich');
+        btn.disabled = true;
+        try {
+            const res = await apiFetch('/api/engine/enrich', { method: 'POST' });
+            const data = await res.json();
+            showToast(data.started ? '🖼️ Cover lookup started...' : data.message);
+            wasEnrichRunning = true;
+            startEnginePolling();
+        } catch (e) {
+            btn.disabled = false;
+            showToast('❌ Failed to start cover lookup.');
+        }
+    }
+
+    function startEnginePolling() {
+        if (enginePollInterval) return;
+        pollEngineStatus();
+        enginePollInterval = setInterval(pollEngineStatus, 1500);
+    }
+
+    async function pollEngineStatus() {
+        try {
+            const res = await apiFetch('/api/engine/status');
+            const data = await res.json();
+            const sync = data.sync;
+            const enrich = data.enrich;
+
+            const syncBtn = document.getElementById('btnRunSync');
+            const syncIcon = document.getElementById('syncIcon');
+            const syncLabel = document.getElementById('syncBtnLabel');
+
+            if (sync.running) {
+                syncBtn.disabled = true;
+                syncIcon.classList.add('mf-spin');
+                syncLabel.textContent = sync.total > 0 ? `Syncing ${sync.done}/${sync.total}...` : 'Syncing...';
+                wasSyncRunning = true;
+            } else {
+                syncBtn.disabled = false;
+                syncIcon.classList.remove('mf-spin');
+                syncLabel.textContent = 'Sync Chapters';
+                if (wasSyncRunning) {
+                    wasSyncRunning = false;
+                    if (sync.message) showToast('✅ ' + sync.message);
+                    fetchLibrary();
+                }
+            }
+
+            const enrichBtn = document.getElementById('btnRunEnrich');
+            const enrichLabel = document.getElementById('enrichBtnLabel');
+            if (enrich.running) {
+                enrichBtn.disabled = true;
+                enrichLabel.textContent = enrich.total > 0 ? `Covers ${enrich.done}/${enrich.total}...` : 'Fetching Covers...';
+                wasEnrichRunning = true;
+            } else {
+                enrichBtn.disabled = false;
+                enrichLabel.textContent = 'Fetch Covers';
+                if (wasEnrichRunning) {
+                    wasEnrichRunning = false;
+                    if (enrich.message) showToast('🖼️ ' + enrich.message);
+                    fetchLibrary();
+                }
+            }
+
+            if (!sync.running && !enrich.running && enginePollInterval) {
+                clearInterval(enginePollInterval);
+                enginePollInterval = null;
+            } else if ((sync.running || enrich.running) && !enginePollInterval) {
+                enginePollInterval = setInterval(pollEngineStatus, 1500);
+            }
+        } catch (e) {}
+    }
+
+    // ===================== FETCH & RENDER =====================
+    async function fetchLibrary() {
+        const res = await apiFetch('/api/library');
+        const data = await res.json();
+        globalMangaList = data.items || [];
+        unsupportedDomains = data.unsupported_domains || [];
+        updateCounter(globalMangaList.length);
+        filterLibrary();
+    }
+
+    function updateCounter(count) {
+        document.getElementById('slotCounter').textContent = `${count.toLocaleString()} Series`;
+    }
+
+    function filterLibrary() {
+        clearTimeout(filterDebounce);
+        filterDebounce = setTimeout(_executeFilterLibrary, 120);
+    }
+
+    function _executeFilterLibrary() {
+        const searchText = document.getElementById('searchInput').value.toLowerCase();
+        const sortMode = document.getElementById('sortSelect').value;
+        const filterMode = document.getElementById('filterSelect').value;
+
+        let filtered = globalMangaList.filter(m => {
+            const matchesSearch = (m.manga_title || '').toLowerCase().includes(searchText);
+            let matchesFilter = true;
+
+            if (filterMode === 'favorites') matchesFilter = m.is_favorite === true;
+            else if (filterMode === 'no_cover') matchesFilter = !m.cover_image_url;
+            else if (filterMode === 'tracked') matchesFilter = m.auto_check_enabled === true;
+            else if (filterMode === 'new_chapters') {
+                matchesFilter = (parseFloat(m.latest_chapter) || 0) > (parseFloat(m.current_chapter) || 0) && m.auto_check_enabled === true;
+            } else if (filterMode === 'unsupported') {
+                let d = '';
+                try { if (m.manga_url) d = new URL(m.manga_url).hostname.replace('www.', ''); } catch (e) {}
+                matchesFilter = unsupportedDomains.includes(d);
+            } else if (filterMode !== 'all') {
+                matchesFilter = (m.reading_status || 'reading') === filterMode;
+            }
+            return matchesSearch && matchesFilter;
+        });
+
+        if (sortMode === 'az') {
+            filtered.sort((a, b) => (a.manga_title || '').localeCompare(b.manga_title || '', undefined, { sensitivity: 'base' }));
+        } else if (sortMode === 'za') {
+            filtered.sort((a, b) => (b.manga_title || '').localeCompare(a.manga_title || '', undefined, { sensitivity: 'base' }));
+        } else if (sortMode === 'newest') {
+            filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        } else {
+            // Sort: Default -> Auto-tracked first (A to Z), then non-tracked (oldest added to newest added)
+            filtered.sort((a, b) => {
+                const aTracked = a.auto_check_enabled === true ? 1 : 0;
+                const bTracked = b.auto_check_enabled === true ? 1 : 0;
+                if (aTracked !== bTracked) return bTracked - aTracked;
+                if (aTracked === 1) {
+                    return (a.manga_title || '').localeCompare(b.manga_title || '', undefined, { sensitivity: 'base' });
+                }
+                return new Date(a.created_at) - new Date(b.created_at);
+            });
+        }
+
+        if (typeof window.applyTagFilters === 'function') {
+            filtered = window.applyTagFilters(filtered);
+        }
+        lastFilteredList = filtered;
+        renderGrid(filtered);
+        updateSelectAllButtonLabel();
+    }
+
+    function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderGrid(list) {
+        const grid = document.getElementById('mfGrid');
+        grid.innerHTML = '';
+        if (list.length === 0) {
+            grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px;color:var(--text-muted);"><p>No manga found. Click <b>+ Add Manga</b> to get started.</p></div>';
+            return;
+        }
+
+        list.forEach(manga => {
+            const img = manga.cover_image_url || FALLBACK_COVER;
+            const isFav = manga.is_favorite === true;
+            const isTracked = manga.auto_check_enabled === true;
+            const status = manga.reading_status || 'reading';
+            const safeTitle = escapeHtml(manga.manga_title);
+            const jsTitle = (manga.manga_title || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            const jsUrl = (manga.manga_url || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+            const statusLabels = { reading: 'Reading', completed: 'Completed', hiatus: 'Hiatus', plan_to_read: 'Plan to Read' };
+            const statusBadgeHTML = `<div class="mf-status-badge bg-${status}" onclick="cycleStatus(event, '${manga.id}', '${status}')">${statusLabels[status] || 'Reading'}</div>`;
+
+            const parsedLatest = parseFloat(manga.latest_chapter) || 0;
+            const parsedCurrent = parseFloat(manga.current_chapter) || 0;
+
+            let domain = '';
+            try { if (manga.manga_url) domain = new URL(manga.manga_url).hostname.replace('www.', ''); } catch (e) {}
+            const isUnsupported = unsupportedDomains.includes(domain);
+
+            let actionButtonHTML = '';
+            if (parsedLatest > parsedCurrent) {
+                const destUrl = (manga.new_chapter_url || manga.manga_url || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                actionButtonHTML = `<div class="mf-new-btn" onclick="readAndTrack('${manga.id}', '${jsTitle}', '${destUrl}', ${parsedCurrent})" title="New Chapter ${parsedLatest} Available">★ NEW</div>`;
+            } else {
+                actionButtonHTML = `<a href="javascript:void(0)" onclick="startReadSession('${manga.id}', '${jsTitle}', '${jsUrl}')" class="mf-btn-read">Read</a>`;
+            }
+
+            const isSelected = selectedMangaIds.has(manga.id);
+            const cardClasses = `mf-card ${isSelectionMode ? 'selectable' : ''} ${isSelected ? 'selected' : ''}`;
+
+            grid.insertAdjacentHTML('beforeend', `
+                <div class="${cardClasses}" id="card-${manga.id}" onclick="if(isSelectionMode) toggleCardSelection('${manga.id}')">
+                    <div class="mf-card-image-wrapper">
+                        <a href="javascript:void(0)" onclick="startReadSession('${manga.id}', '${jsTitle}', '${jsUrl}')">
+                            <img src="${img}" onerror="this.onerror=null; this.src='${FALLBACK_COVER}';" class="mf-card-image" loading="lazy">
+                        </a>
+                        <button class="mf-autotrack-absolute ${isTracked ? 'active' : ''}" onclick="toggleAutoTrack('${manga.id}', ${isTracked})" title="${isTracked ? 'Disable Chapter Sync' : 'Enable Chapter Sync'}">
+                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                        </button>
+                        <button class="mf-favorite-absolute ${isFav ? 'active' : ''}" onclick="toggleFavorite('${manga.id}', ${isFav})" title="Toggle Favorite">
+                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                        </button>
+                        ${statusBadgeHTML}
+                    </div>
+                    ${(!manga.cover_image_url && (manga.enrichment_status === 'no_match' || manga.enrichment_status === 'matched_no_cover')) ? `<div class="mf-nomatch-badge" onclick="editMode('${manga.id}')">⚠ Update Title</div>` : ''}
+                    ${isUnsupported ? `<div class="mf-nomatch-badge" style="background:#d63638;" onclick="openProviderHelper('${manga.id}')" title="Click to search healthy providers and swap URL">⛔ Unsupported (Find New)</div>` : ''}
+                    <div class="mf-card-content">
+                        <div class="mf-card-title">${safeTitle}</div>
+                        <div class="mf-chapter-row">
+                            <span class="mf-badge">Chapter: ${manga.current_chapter}</span>
+                        </div>
+                        ${window.renderMangaTagsHTML(manga)}
+                        <div class="mf-actions">
+                            ${actionButtonHTML}
+                            <div class="mf-actions-right">
+                                <span class="mf-icon-btn mf-edit" title="Edit Manga" onclick="editMode('${manga.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></span>
+                                <span class="mf-icon-btn" style="color:#a864e8;" title="Manage Tags" onclick="openTagManager('${manga.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg></span>
+                                <span class="mf-icon-btn mf-share" title="Copy Chapter URL" onclick="shareManga('${manga.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><polyline points="16 6 12 2 8 6"></polyline><line x1="12" y1="2" x2="12" y2="15"></line></svg></span>
+                                <span class="mf-icon-btn mf-delete" title="Delete Manga" onclick="openDeleteModal('${manga.id}')"><svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>`);
+        });
+    }
+
+    // ===================== CARD ACTIONS =====================
+    async function cycleStatus(evt, id, currentStatus) {
+        if (evt) evt.stopPropagation();
+        const cycle = ['plan_to_read', 'reading', 'completed', 'hiatus'];
+        const nextStatus = cycle[(cycle.indexOf(currentStatus) + 1) % cycle.length];
+        const manga = globalMangaList.find(m => m.id === id);
+        if (manga) manga.reading_status = nextStatus;
+
+        const card = document.getElementById('card-' + id);
+        if (card) {
+            const badge = card.querySelector('.mf-status-badge');
+            const labels = { reading: 'Reading', completed: 'Completed', hiatus: 'Hiatus', plan_to_read: 'Plan to Read' };
+            badge.className = 'mf-status-badge bg-' + nextStatus;
+            badge.setAttribute('onclick', `cycleStatus(event, '${id}', '${nextStatus}')`);
+            badge.textContent = labels[nextStatus];
+        }
+        await apiFetch('/api/library/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reading_status: nextStatus }),
+        });
+    }
+
+    async function toggleFavorite(id, currentStatus) {
+        const newVal = !currentStatus;
+        const btn = document.querySelector(`#card-${id} .mf-favorite-absolute`);
+        if (btn) {
+            btn.classList.toggle('active', newVal);
+            btn.setAttribute('onclick', `toggleFavorite('${id}', ${newVal})`);
+        }
+        const manga = globalMangaList.find(m => m.id === id);
+        if (manga) manga.is_favorite = newVal;
+        await apiFetch('/api/library/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ is_favorite: newVal }),
+        });
+    }
+
+    async function toggleAutoTrack(id, currentStatus) {
+        const newVal = !currentStatus;
+        const btn = document.querySelector(`#card-${id} .mf-autotrack-absolute`);
+        if (btn) {
+            btn.classList.toggle('active', newVal);
+            btn.setAttribute('onclick', `toggleAutoTrack('${id}', ${newVal})`);
+        }
+        const manga = globalMangaList.find(m => m.id === id);
+        if (manga) manga.auto_check_enabled = newVal;
+        await apiFetch('/api/library/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ auto_check_enabled: newVal }),
+        });
+    }
+
+    function shareManga(id) {
+        const manga = globalMangaList.find(m => m.id === id);
+        if (!manga || !manga.manga_url) return;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(manga.manga_url).then(() => showToast('✅ Chapter URL copied to clipboard!'));
+        } else {
+            prompt('Copy chapter URL:', manga.manga_url);
+        }
+    }
+
+    // ===================== ADD / EDIT / DELETE =====================
+    function openAddModal() {
+        resetForm();
+        document.getElementById('addModal').style.display = 'flex';
+    }
+    function closeAddModal() {
+        document.getElementById('addModal').style.display = 'none';
+        resetForm();
+    }
+    function switchTab(mode) {
+        document.querySelectorAll('.mf-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.mf-tab-content').forEach(t => t.classList.remove('active'));
+        const map = { single: 'Single', import: 'Import', export: 'Export', bookmarklet: 'Bookmarklet', extension: 'Extension' };
+        document.getElementById('btnTab' + map[mode]).classList.add('active');
+        document.getElementById('tab-' + mode).classList.add('active');
+        const title = document.getElementById('formTitle');
+        if (mode === 'single') title.textContent = document.getElementById('mfEditId').value ? 'Edit Manga Details' : 'Add New Manga';
+        else if (mode === 'import') title.textContent = 'Bulk Import';
+        else if (mode === 'export') title.textContent = 'Bulk Export';
+        else if (mode === 'bookmarklet') title.textContent = 'Browser Bookmarklet';
+        else { title.textContent = 'Browser Extension'; loadExtensionSettings(); }
+    }
+
+    let extEnabledState = false;
+    async function loadExtensionSettings() {
+        const res = await apiFetch('/api/extension/settings');
+        const data = await res.json();
+        extEnabledState = !!data.enabled;
+        document.getElementById('extTokenInput').value = data.api_token || '';
+        document.getElementById('extDownloadBtn').href = '/api/extension/download?origin=' + encodeURIComponent(window.location.origin);
+        renderExtToggle();
+    }
+    function renderExtToggle() {
+        const btn = document.getElementById('btnToggleExt');
+        if (!btn) return;
+        btn.textContent = extEnabledState ? 'ENABLED (Click to Turn Off)' : 'DISABLED (Click to Turn On)';
+        btn.style.background = extEnabledState ? '#27ae60' : '#d63638';
+    }
+    async function toggleExtensionEnabled() {
+        const res = await apiFetch('/api/extension/settings', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: !extEnabledState }),
+        });
+        const data = await res.json();
+        extEnabledState = !!data.enabled;
+        renderExtToggle();
+        showToast(extEnabledState ? '✅ Extension auto-tracking enabled.' : '🔒 Extension auto-tracking disabled.');
+    }
+    function copyExtToken() {
+        const val = document.getElementById('extTokenInput').value;
+        if (navigator.clipboard) navigator.clipboard.writeText(val).then(() => showToast('✅ API token copied!'));
+    }
+    async function regenExtToken() {
+        if (!confirm('Regenerate your API token? Any already-installed extension will need the new token.')) return;
+        const res = await apiFetch('/api/extension/settings', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ regenerate_token: true }),
+        });
+        const data = await res.json();
+        document.getElementById('extTokenInput').value = data.api_token || '';
+        showToast('✅ New API token generated.');
+    }
+
+    function resetForm() {
+        switchTab('single');
+        document.getElementById('mfEditId').value = '';
+        document.getElementById('mfTitle').value = '';
+        document.getElementById('mfUrl').value = '';
+        document.getElementById('mfCover').value = '';
+        document.getElementById('mfChapter').value = '1';
+        document.getElementById('mfStatus').value = 'reading';
+        const btn = document.getElementById('btnSubmit');
+        btn.textContent = '+ Add to Library';
+        btn.classList.remove('editing');
+        document.getElementById('cancelEdit').style.display = 'none';
+    }
+
+    function detectChapter() {
+        const url = document.getElementById('mfUrl').value;
+        const patterns = [/chapter[-/_](\d+(\.\d+)?)/i, /ch[-/_](\d+(\.\d+)?)/i, /[-/](\d+)(\.html|\/)?$/];
+        for (const regex of patterns) {
+            const match = url.match(regex);
+            if (match && match[1]) {
+                document.getElementById('mfChapter').value = match[1];
+                return;
+            }
+        }
+    }
+
+    async function handleFormSubmit() {
+        const editId = document.getElementById('mfEditId').value;
+        const title = document.getElementById('mfTitle').value.trim();
+        const url = document.getElementById('mfUrl').value.trim();
+        const cover = document.getElementById('mfCover').value.trim();
+        const chapter = parseFloat(document.getElementById('mfChapter').value) || 1;
+        const statusVal = document.getElementById('mfStatus').value;
+        if (!title || !url) return alert('Title and URL are required.');
+
+        if (!editId) {
+            const normUrl = normalizeSeriesUrl(url);
+            const dup = globalMangaList.find(m =>
+                (m.manga_title || '').trim().toLowerCase() === title.toLowerCase() ||
+                (normUrl && normalizeSeriesUrl(m.manga_url) === normUrl)
+            );
+            if (dup && !confirm(`"${dup.manga_title}" is already in your library. Add it anyway?`)) {
+                return;
+            }
+        }
+
+        const btn = document.getElementById('btnSubmit');
+        btn.disabled = true;
+        btn.textContent = editId ? 'Updating...' : 'Saving...';
+
+        try {
+            if (editId) {
+                const existing = globalMangaList.find(m => m.id === editId);
+                const payload = {
+                    manga_title: title, manga_url: url, cover_image_url: cover || null,
+                    current_chapter: chapter, reading_status: statusVal, enrichment_status: 'pending'
+                };
+                // If chapter or URL changed, reset any stale NEW chapter state so Sync checks current+1 cleanly
+                if (!existing || parseFloat(existing.current_chapter) !== chapter || existing.manga_url !== url) {
+                    payload.latest_chapter = chapter;
+                    payload.has_new_chapter = false;
+                    payload.new_chapter_url = null;
+                }
+                await apiFetch('/api/library/' + editId, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                showToast('✅ Manga updated!');
+            } else {
+                await apiFetch('/api/library', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        manga_title: title, manga_url: url, cover_image_url: cover || null,
+                        current_chapter: chapter, reading_status: statusVal
+                    }),
+                });
+                showToast('✅ Manga added to library!');
+            }
+            closeAddModal();
+            await fetchLibrary();
+        } catch (e) {
+            alert('Error saving manga.');
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    function editMode(id) {
+        const manga = globalMangaList.find(m => m.id === id);
+        if (!manga) return;
+        switchTab('single');
+        document.getElementById('formTitle').textContent = 'Edit Manga Details';
+        document.getElementById('mfEditId').value = manga.id;
+        document.getElementById('mfTitle').value = manga.manga_title;
+        document.getElementById('mfUrl').value = manga.manga_url;
+        document.getElementById('mfChapter').value = manga.current_chapter;
+        document.getElementById('mfCover').value = manga.cover_image_url || '';
+        document.getElementById('mfStatus').value = manga.reading_status || 'reading';
+        const btn = document.getElementById('btnSubmit');
+        btn.textContent = 'Update Manga';
+        btn.classList.add('editing');
+        document.getElementById('cancelEdit').style.display = 'block';
+        document.getElementById('addModal').style.display = 'flex';
+    }
+
+    function openDeleteModal(id) {
+        deleteTargetId = id;
+        const title = document.getElementById('deleteModalTitle');
+        const desc = document.getElementById('deleteModalDesc');
+        if (id === 'bulk') {
+            title.textContent = `Delete ${selectedMangaIds.size} Mangas?`;
+            desc.textContent = 'Are you sure you want to permanently delete the selected mangas?';
+        } else {
+            title.textContent = 'Delete Manga?';
+            desc.textContent = 'Are you sure you want to remove this manga from your library?';
+        }
+        document.getElementById('deleteModal').style.display = 'flex';
+    }
+    function closeDeleteModal() {
+        deleteTargetId = null;
+        document.getElementById('deleteModal').style.display = 'none';
+    }
+    async function confirmDelete() {
+        if (!deleteTargetId) return;
+        const target = deleteTargetId;
+        closeDeleteModal();
+        if (target === 'bulk') {
+            await executeBulkDelete();
+            return;
+        }
+        await apiFetch('/api/library/' + target, { method: 'DELETE' });
+        showToast('🗑️ Manga removed.');
+        fetchLibrary();
+    }
+
+    // ===================== IMPORT & EXPORT =====================
+    function logImportStatus(msg, isError = false) {
+        const log = document.getElementById('importStatusLog');
+        log.style.color = isError ? '#d63638' : 'var(--primary)';
+        log.textContent = msg;
+    }
+    function downloadTemplate() {
+        const csvContent = "manga_title,manga_url,current_chapter,reading_status,cover_image_url,is_favorite,auto_check_enabled,tags\nExample Manga,https://example.com/manga/chapter-1,1,reading,,false,true,Action|Fantasy";
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'MangaFlow_Import_Template.csv';
+        link.click();
+    }
+    function resetBookmarkUI() {
+        document.getElementById('mfBookmarkFolderSelection').style.display = 'none';
+        document.getElementById('btnImportBookmark').style.display = 'inline-block';
+        document.getElementById('importStatusLog').textContent = '';
+    }
+    function processHTMLFile() {
+        const fileInput = document.getElementById('mfBookmarkInput');
+        if (!fileInput.files || !fileInput.files.length) return logImportStatus('Please select an HTML Bookmark file.', true);
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            parsedBookmarkDoc = new DOMParser().parseFromString(e.target.result, 'text/html');
+            const folders = parsedBookmarkDoc.querySelectorAll('h3');
+            const dropdown = document.getElementById('mfBookmarkFolderDropdown');
+            dropdown.innerHTML = '';
+            if (folders.length === 0) {
+                dropdown.innerHTML = '<option value="root">Root Bookmarks (No Folders Found)</option>';
+            } else {
+                folders.forEach((folder, idx) => {
+                    dropdown.insertAdjacentHTML('beforeend', `<option value="${idx}">${escapeHtml(folder.innerText.trim() || 'Unnamed Folder')}</option>`);
+                });
+            }
+            document.getElementById('mfBookmarkFolderSelection').style.display = 'block';
+            document.getElementById('btnImportBookmark').style.display = 'none';
+            logImportStatus('✅ Folders discovered. Select one to import.');
+        };
+        reader.readAsText(fileInput.files[0]);
+    }
+    function executeBookmarkFolderImport() {
+        if (!parsedBookmarkDoc) return;
+        const val = document.getElementById('mfBookmarkFolderDropdown').value;
+        let links = [];
+        if (val === 'root') {
+            links = parsedBookmarkDoc.querySelectorAll('a');
+        } else {
+            const folders = parsedBookmarkDoc.querySelectorAll('h3');
+            let next = folders[val] ? folders[val].nextElementSibling : null;
+            while (next && next.tagName !== 'DL') next = next.nextElementSibling;
+            if (next) links = next.querySelectorAll('a');
+        }
+        const batch = [];
+        links.forEach(a => {
+            const title = a.innerText.trim();
+            const url = a.getAttribute('href');
+            if (title && url && url.startsWith('http')) {
+                let currentChapter = 1;
+                const m = title.match(/(?:chapter|ch\.?|ch)\s*(\d+(?:\.\d+)?)/i) || url.match(/(?:chapter|ch|c)-?(\d+(?:\.\d+)?)/i);
+                if (m && m[1]) currentChapter = parseFloat(m[1]);
+                batch.push({ manga_title: title, manga_url: url, current_chapter: currentChapter, reading_status: 'plan_to_read' });
+            }
+        });
+        if (!batch.length) return logImportStatus('❌ No valid links found in that folder.', true);
+        executeBulkInsert(batch);
+        resetBookmarkUI();
+    }
+    function processCSVFile() {
+        const fileInput = document.getElementById('mfCsvInput');
+        if (!fileInput.files || !fileInput.files.length) return logImportStatus('Please select a CSV file.', true);
+        logImportStatus('Parsing CSV...');
+        Papa.parse(fileInput.files[0], {
+            header: true,
+            skipEmptyLines: true,
+            complete: function(results) {
+                const batch = [];
+                results.data.forEach(row => {
+                    const title = row.manga_title ? row.manga_title.trim() : null;
+                    const url = row.manga_url ? row.manga_url.trim() : null;
+                    if (title && url) {
+                        const rawTags = row.tags ? String(row.tags).split('|').map(t => t.trim()).filter(Boolean) : [];
+                        batch.push({
+                            manga_title: title,
+                            manga_url: url,
+                            current_chapter: parseFloat(row.current_chapter) || 1,
+                            reading_status: row.reading_status || 'reading',
+                            cover_image_url: row.cover_image_url || null,
+                            is_favorite: String(row.is_favorite).toLowerCase() === 'true',
+                            auto_check_enabled: String(row.auto_check_enabled).toLowerCase() === 'true',
+                            tags: rawTags
+                        });
+                    }
+                });
+                if (!batch.length) return logImportStatus('No valid rows found. Check CSV headers.', true);
+                executeBulkInsert(batch);
+            },
+            error: err => logImportStatus('CSV Parse Error: ' + err.message, true)
+        });
+    }
+    async function executeBulkInsert(batch) {
+        logImportStatus(`Importing ${batch.length} mangas...`);
+        try {
+            const res = await apiFetch('/api/library', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ items: batch }),
+            });
+            const data = await res.json();
+            if (!res.ok) return logImportStatus('Import Failed: ' + (data.detail || 'Error'), true);
+            const skipped = data.skipped_duplicates || 0;
+            const skipMsg = skipped > 0 ? ` (${skipped} duplicate${skipped === 1 ? '' : 's'} skipped)` : '';
+            logImportStatus(`🎉 Imported ${data.count} new manga${data.count === 1 ? '' : 's'}${skipMsg}!`);
+            document.getElementById('mfBookmarkInput').value = '';
+            document.getElementById('mfCsvInput').value = '';
+            fetchLibrary();
+        } catch (e) {
+            logImportStatus('Import failed.', true);
+        }
+    }
+    function processExport() {
+        if (!globalMangaList.length) return alert('Your library is empty.');
+        const exportData = globalMangaList.map(m => ({
+            manga_title: m.manga_title || '',
+            manga_url: m.manga_url || '',
+            current_chapter: m.current_chapter || 1,
+            reading_status: m.reading_status || 'reading',
+            cover_image_url: m.cover_image_url || '',
+            is_favorite: m.is_favorite ? 'true' : 'false',
+            auto_check_enabled: m.auto_check_enabled ? 'true' : 'false',
+            tags: Array.isArray(m.tags) ? m.tags.join('|') : ''
+        }));
+        const csvContent = Papa.unparse(exportData);
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'MangaFlow_Export.csv';
+        link.click();
+    }
+
+    // ===================== READING SESSION & WELCOME BACK =====================
+    function startReadSession(id, title, url) {
+        if (!url || url === 'undefined') return;
+        fetch('/api/library/' + id + '/read', { method: 'POST' }).catch(() => {});
+        const session = { id, title, url, timestamp: Date.now() };
+        localStorage.setItem('mf_active_read_session', JSON.stringify(session));
+        activeReadSession = session;
+        if (!localStorage.getItem('mf_read_instruction')) {
+            pendingReadUrl = url;
+            document.getElementById('instructionModal').style.display = 'flex';
+        } else {
+            window.open(url, '_blank');
+        }
+    }
+    function confirmReadInstruction() {
+        localStorage.setItem('mf_read_instruction', 'true');
+        document.getElementById('instructionModal').style.display = 'none';
+        if (pendingReadUrl) {
+            window.open(pendingReadUrl, '_blank');
+            pendingReadUrl = null;
+        }
+    }
+    function checkActiveSession() {
+        const saved = localStorage.getItem('mf_active_read_session');
+        if (!saved) return;
+        try {
+            const session = JSON.parse(saved);
+            activeReadSession = session;
+            document.getElementById('wbMangaTitle').textContent = 'Reading ' + session.title + '?';
+            document.getElementById('wbMangaId').value = session.id;
+            document.getElementById('wbChapterUrl').value = '';
+            document.getElementById('wbStatusLog').style.display = 'none';
+            document.getElementById('welcomeBackModal').style.display = 'flex';
+        } catch (e) {
+            localStorage.removeItem('mf_active_read_session');
+        }
+    }
+    window.addEventListener('focus', checkActiveSession);
+    function closeWelcomeBackModal() {
+        activeReadSession = null;
+        localStorage.removeItem('mf_active_read_session');
+        document.getElementById('welcomeBackModal').style.display = 'none';
+    }
+    async function processWelcomeBackLink() {
+        if (!activeReadSession) return;
+        const url = document.getElementById('wbChapterUrl').value.trim();
+        if (!url) return closeWelcomeBackModal();
+
+        let extractedChapter = null;
+        const m1 = url.match(/chapter[-_]?(\d+(\.\d+)?)/i);
+        const m2 = url.match(/c[-_]?(\d+(\.\d+)?)/i);
+        const m3 = url.match(/[-_](\d+(\.\d+)?)([-_/]|$)/i);
+        if (m1) extractedChapter = parseFloat(m1[1]);
+        else if (m2) extractedChapter = parseFloat(m2[1]);
+        else if (m3) extractedChapter = parseFloat(m3[1]);
+
+        const log = document.getElementById('wbStatusLog');
+        log.style.display = 'block';
+        if (!extractedChapter) {
+            log.style.color = '#d63638';
+            log.textContent = 'Could not detect chapter number from URL.';
+            return;
+        }
+        const isAutoTrack = document.getElementById('wbAutoTrack').checked;
+        await apiFetch('/api/library/' + activeReadSession.id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                current_chapter: extractedChapter,
+                latest_chapter: extractedChapter,
+                manga_url: url,
+                auto_check_enabled: isAutoTrack,
+                has_new_chapter: false,
+                new_chapter_url: null
+            }),
+        });
+        log.style.color = '#4CAF50';
+        log.textContent = `✅ Updated to Chapter ${extractedChapter}!`;
+        localStorage.removeItem('mf_active_read_session');
+        setTimeout(() => { closeWelcomeBackModal(); fetchLibrary(); }, 900);
+    }
+    async function readAndTrack(id, title, url, currentVal) {
+        startReadSession(id, title, url);
+        const manga = globalMangaList.find(m => m.id === id);
+        const nextChap = (manga && manga.latest_chapter > currentVal) ? manga.latest_chapter : currentVal + 1;
+        const updateData = {
+            current_chapter: nextChap,
+            latest_chapter: nextChap,
+            has_new_chapter: false,
+            new_chapter_url: null
+        };
+        if (manga && manga.new_chapter_url) updateData.manga_url = manga.new_chapter_url;
+        await apiFetch('/api/library/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updateData),
+        });
+        fetchLibrary();
+    }
+
+    // ===================== BULK SELECTION =====================
+    function toggleSelectionMode() {
+        isSelectionMode = !isSelectionMode;
+        selectedMangaIds.clear();
+        document.getElementById('bulkActionBar').style.display = isSelectionMode ? 'flex' : 'none';
+        const btn = document.getElementById('btnBulkManage');
+        btn.textContent = isSelectionMode ? '✕ Cancel' : 'Manage';
+        btn.style.color = isSelectionMode ? 'var(--accent-red)' : 'var(--primary)';
+        btn.style.borderColor = isSelectionMode ? 'var(--accent-red)' : 'var(--primary)';
+        document.getElementById('bulkCount').textContent = '0';
+        filterLibrary();
+    }
+    function toggleCardSelection(id) {
+        if (!isSelectionMode) return;
+        const card = document.getElementById('card-' + id);
+        if (selectedMangaIds.has(id)) {
+            selectedMangaIds.delete(id);
+            card.classList.remove('selected');
+        } else {
+            selectedMangaIds.add(id);
+            card.classList.add('selected');
+        }
+        document.getElementById('bulkCount').textContent = selectedMangaIds.size;
+        updateSelectAllButtonLabel();
+    }
+    function updateSelectAllButtonLabel() {
+        const btn = document.getElementById('btnBulkSelectAll');
+        if (!btn) return;
+        const allSelected = lastFilteredList.length > 0 && lastFilteredList.every(m => selectedMangaIds.has(m.id));
+        btn.textContent = allSelected ? 'Deselect All' : 'Select All';
+    }
+    function toggleSelectAllVisible() {
+        if (!isSelectionMode || !lastFilteredList.length) return;
+        const allSelected = lastFilteredList.every(m => selectedMangaIds.has(m.id));
+        lastFilteredList.forEach(m => {
+            const card = document.getElementById('card-' + m.id);
+            if (allSelected) {
+                selectedMangaIds.delete(m.id);
+                if (card) card.classList.remove('selected');
+            } else {
+                selectedMangaIds.add(m.id);
+                if (card) card.classList.add('selected');
+            }
+        });
+        document.getElementById('bulkCount').textContent = selectedMangaIds.size;
+        updateSelectAllButtonLabel();
+    }
+    async function bulkChangeStatus() {
+        const status = document.getElementById('bulkStatus').value;
+        if (!status || !selectedMangaIds.size) return;
+        const ids = Array.from(selectedMangaIds);
+        await apiFetch('/api/library/bulk-update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids, fields: { reading_status: status } }),
+        });
+        showToast(`✅ Updated status for ${ids.length} mangas.`);
+        toggleSelectionMode();
+        fetchLibrary();
+    }
+    async function bulkToggleFavorite() {
+        if (!selectedMangaIds.size) return;
+        const ids = Array.from(selectedMangaIds);
+        const allFav = globalMangaList.filter(m => ids.includes(m.id)).every(m => m.is_favorite);
+        await apiFetch('/api/library/bulk-update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids, fields: { is_favorite: !allFav } }),
+        });
+        showToast(!allFav ? `✅ Favorited ${ids.length} mangas.` : `Removed ${ids.length} mangas from favorites.`);
+        toggleSelectionMode();
+        fetchLibrary();
+    }
+    async function bulkToggleAutoTrack() {
+        if (!selectedMangaIds.size) return;
+        const ids = Array.from(selectedMangaIds);
+        const allTracked = globalMangaList.filter(m => ids.includes(m.id)).every(m => m.auto_check_enabled);
+        await apiFetch('/api/library/bulk-update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids, fields: { auto_check_enabled: !allTracked } }),
+        });
+        showToast(!allTracked ? `✅ Enabled sync for ${ids.length} mangas.` : `Disabled sync for ${ids.length} mangas.`);
+        toggleSelectionMode();
+        fetchLibrary();
+    }
+    function bulkDeleteConfirm() {
+        if (selectedMangaIds.size) openDeleteModal('bulk');
+    }
+    async function executeBulkDelete() {
+        const ids = Array.from(selectedMangaIds);
+        await apiFetch('/api/library/bulk-delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids }),
+        });
+        showToast(`🗑️ Deleted ${ids.length} mangas.`);
+        toggleSelectionMode();
+        fetchLibrary();
+    }
+
+    // ===================== BROKEN PROVIDER SEARCH HELPER =====================
+    async function openProviderHelper(mangaId) {
+        const manga = globalMangaList.find(m => m.id === mangaId);
+        if (!manga) return;
+        const cleanTitle = (manga.manga_title || '').replace(/\s*[-|]\s*(?:chapter|ch\.?)\s*\d+.*$/i, '').trim();
+        document.getElementById('phMangaId').value = manga.id;
+        document.getElementById('phSubtitle').textContent = `Search for "${cleanTitle}" on a healthy provider, then paste the new chapter URL below.`;
+        document.getElementById('phNewUrl').value = '';
+
+        const listEl = document.getElementById('phDomainList');
+        listEl.innerHTML = '<span style="color:var(--text-muted); font-size:0.85rem;">Loading healthy providers...</span>';
+        document.getElementById('providerHelperModal').style.display = 'flex';
+
+        try {
+            const res = await apiFetch('/api/providers');
+            const data = await res.json();
+            const healthy = (data.providers || []).filter(p => p.tracking_status === 'Automated' && !p.last_outage_error);
+            listEl.innerHTML = '';
+
+            healthy.slice(0, 12).forEach(p => {
+                const q = encodeURIComponent(`site:${p.domain} "${cleanTitle}"`);
+                const a = document.createElement('a');
+                a.href = `https://www.google.com/search?q=${q}`;
+                a.target = '_blank';
+                a.className = 'mf-btn-header';
+                a.style.cssText = 'background:rgba(39,174,96,0.18); color:#2ecc71; border:1px solid rgba(46,204,113,0.4); box-shadow:none; text-transform:none; font-size:0.82rem; padding:6px 12px;';
+                a.textContent = '🔍 ' + p.domain;
+                listEl.appendChild(a);
+            });
+
+            const webBtn = document.createElement('a');
+            webBtn.href = `https://www.google.com/search?q=${encodeURIComponent(`"${cleanTitle}" manga chapter ${manga.current_chapter || 1}`)}`;
+            webBtn.target = '_blank';
+            webBtn.className = 'mf-btn-header';
+            webBtn.style.cssText = 'background:#2c3e50; box-shadow:none; text-transform:none; font-size:0.82rem; padding:6px 12px;';
+            webBtn.textContent = '🌐 Search Web';
+            listEl.appendChild(webBtn);
+        } catch (e) {
+            listEl.innerHTML = '<span style="color:#e74c3c; font-size:0.85rem;">Could not load providers.</span>';
+        }
+    }
+
+    function closeProviderHelper() {
+        document.getElementById('providerHelperModal').style.display = 'none';
+    }
+
+    async function saveReplacementUrl() {
+        const id = document.getElementById('phMangaId').value;
+        const newUrl = document.getElementById('phNewUrl').value.trim();
+        if (!id || !newUrl) return alert('Please paste a valid chapter URL.');
+        await apiFetch('/api/library/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ manga_url: newUrl, has_new_chapter: false }),
+        });
+        closeProviderHelper();
+        showToast('✅ Provider URL updated!');
+        fetchLibrary();
+    }
+
+    // ===================== PICK FOR ME RANDOMIZER =====================
+    let lastRandomPickId = null;
+
+    function openRandomPick() {
+        const pool = lastFilteredList || [];
+        if (pool.length === 0) {
+            showToast('No manga in your current filter to pick from.');
+            return;
+        }
+        let candidates = pool;
+        if (pool.length > 1 && lastRandomPickId) {
+            candidates = pool.filter(m => m.id !== lastRandomPickId);
+        }
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        lastRandomPickId = pick.id;
+
+        const imgEl = document.getElementById('rpCover');
+        imgEl.src = pick.cover_image_url || FALLBACK_COVER;
+        imgEl.onerror = () => { imgEl.onerror = null; imgEl.src = FALLBACK_COVER; };
+
+        document.getElementById('rpTitle').textContent = pick.manga_title || 'Untitled';
+
+        const statusLabels = { reading: 'Reading', completed: 'Completed', hiatus: 'Hiatus', plan_to_read: 'Plan to Read' };
+        const stLabel = statusLabels[pick.reading_status || 'reading'] || 'Reading';
+        document.getElementById('rpMeta').innerHTML = `
+            <span class="mf-tag-pill">Chapter ${pick.current_chapter || 1}</span>
+            <span class="mf-tag-pill" style="background:rgba(125,125,125,0.15); color:var(--text-main); border-color:var(--border);">${stLabel}</span>
+        `;
+
+        const tags = Array.isArray(pick.tags) ? pick.tags : [];
+        document.getElementById('rpTags').innerHTML = tags.slice(0, 5).map(t => `<span class="mf-tag-pill">${escapeHtml(t)}</span>`).join('');
+
+        const parsedLatest = parseFloat(pick.latest_chapter) || 0;
+        const parsedCurrent = parseFloat(pick.current_chapter) || 0;
+        const readBtn = document.getElementById('rpReadBtn');
+        if (parsedLatest > parsedCurrent) {
+            readBtn.textContent = `★ Read New Chapter (${parsedLatest})`;
+            readBtn.style.background = 'var(--accent-red)';
+            readBtn.onclick = () => {
+                closeRandomPick();
+                readAndTrack(pick.id, pick.manga_title, pick.new_chapter_url || pick.manga_url, parsedCurrent);
+            };
+        } else {
+            readBtn.textContent = 'Read Now';
+            readBtn.style.background = 'var(--primary)';
+            readBtn.onclick = () => {
+                closeRandomPick();
+                startReadSession(pick.id, pick.manga_title, pick.manga_url);
+            };
+        }
+
+        document.getElementById('randomPickModal').style.display = 'flex';
+    }
+
+    function closeRandomPick() {
+        document.getElementById('randomPickModal').style.display = 'none';
+    }
+</script>
+</body>
+</html>

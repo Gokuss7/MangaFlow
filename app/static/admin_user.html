@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MangaFlow - Admin User Inspector</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; background-color: #f5f5f5; color: #111;
+            font-family: 'Segoe UI', system-ui, sans-serif; transition: background-color 0.25s, color 0.25s;
+        }
+        body.mf-global-dark { background-color: #121212 !important; color: #e0e0e0 !important; }
+        .mf-container { max-width: 1100px; margin: 34px auto; padding: 20px; }
+        .mf-back-link {
+            display: inline-flex; align-items: center; gap: 6px; background: #2c3e50; color: #fff !important;
+            text-decoration: none; font-weight: bold; font-size: 0.88rem; padding: 8px 16px; border-radius: 8px;
+            margin-bottom: 18px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .mf-title { font-size: 2rem; font-weight: 900; margin: 0 0 6px 0; }
+        .mf-subtitle { color: #888; margin: 0 0 22px 0; font-size: 0.94rem; }
+
+        .mf-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 22px; }
+        .mf-kpi {
+            background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 15px;
+        }
+        body.mf-global-dark .mf-kpi { background: #1b1b1b; border-color: #303030; }
+        .mf-kpi-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #888; }
+        .mf-kpi-val { font-size: 1.7rem; font-weight: 900; color: #d35400; margin-top: 4px; }
+
+        .mf-card {
+            background: #fff; border: 1px solid #ddd; border-radius: 12px; padding: 22px; margin-bottom: 20px;
+        }
+        body.mf-global-dark .mf-card { background: #1b1b1b; border-color: #303030; }
+        .mf-card h3 { margin: 0 0 14px 0; font-size: 1.15rem; font-weight: 800; }
+
+        .mf-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .mf-input, .mf-textarea {
+            width: 100%; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #ccc;
+            background: #fff; color: #111; font-size: 0.92rem; font-family: inherit; outline: none;
+        }
+        body.mf-global-dark .mf-input, body.mf-global-dark .mf-textarea { background: #111; border-color: #3c3c3c; color: #fff; }
+        .mf-input:focus, .mf-textarea:focus { border-color: #d35400; }
+        .mf-label { display: block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; color: #888; margin-bottom: 6px; }
+
+        .mf-days-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px 0; }
+        .mf-day-chip {
+            display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 8px;
+            border: 1px solid #444; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+        }
+
+        .mf-btn {
+            background: #d35400; color: #fff; border: none; padding: 9px 16px; border-radius: 8px;
+            font-weight: 700; font-size: 0.85rem; cursor: pointer;
+        }
+        .mf-btn.sec { background: #2c3e50; }
+        .mf-btn.danger { background: #d63638; }
+        .mf-btn.warn { background: #e6a800; }
+        .mf-btn.sm { padding: 6px 11px; font-size: 0.78rem; }
+
+        .mf-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 10px 0; border-bottom: 1px solid rgba(125,125,125,0.16); flex-wrap: wrap;
+        }
+        .mf-row:last-child { border-bottom: none; }
+        .mf-row-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }
+        .mf-thumb { width: 40px; height: 54px; object-fit: cover; border-radius: 6px; background: #262626; }
+        .mf-restricted-badge {
+            font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 10px;
+            background: rgba(214,54,56,0.2); color: #ff6b6b; border: 1px solid rgba(214,54,56,0.45);
+            margin-left: 6px;
+        }
+        .mf-toast {
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #2b2b2b;
+            color: #fff; padding: 11px 22px; border-radius: 50px; font-weight: 700; font-size: 0.9rem;
+            border: 1px solid #444; display: none; z-index: 9999;
+        }
+        @media (max-width: 720px) { .mf-grid-2 { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+<div class="mf-container">
+    <a href="/admin" class="mf-back-link">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Back to Admin Panel
+    </a>
+
+    <h2 class="mf-title" id="userHeader">User Inspector</h2>
+    <p class="mf-subtitle" id="userSub">Loading user statistics and parental controls...</p>
+
+    <div class="mf-kpi-grid">
+        <div class="mf-kpi"><div class="mf-kpi-label">Total Series</div><div class="mf-kpi-val" id="kSeries">-</div></div>
+        <div class="mf-kpi"><div class="mf-kpi-label">Chapters Read</div><div class="mf-kpi-val" id="kChapters">-</div></div>
+        <div class="mf-kpi"><div class="mf-kpi-label">Est. Hours</div><div class="mf-kpi-val" id="kHours">-</div></div>
+        <div class="mf-kpi"><div class="mf-kpi-label">Syncs Today</div><div class="mf-kpi-val" id="kSyncs">-</div></div>
+        <div class="mf-kpi"><div class="mf-kpi-label">Restricted Manga</div><div class="mf-kpi-val" id="kRestricted">-</div></div>
+    </div>
+
+    <!-- PARENTAL & ACCESS CONTROLS -->
+    <div class="mf-card">
+        <h3>🛡️ Parental &amp; Access Controls</h3>
+        <div class="mf-grid-2" style="margin-bottom:16px;">
+            <div>
+                <label class="mf-label">Max Sync Chapters Per Day (0 = Unlimited)</label>
+                <input type="number" id="ctrlMaxSyncs" class="mf-input" min="0" value="0">
+            </div>
+            <div>
+                <label class="mf-label">Reading Schedule Restriction</label>
+                <label style="display:inline-flex; align-items:center; gap:8px; font-weight:700; cursor:pointer; padding-top:8px;">
+                    <input type="checkbox" id="ctrlScheduleEnabled" style="width:18px; height:18px; accent-color:#d35400;">
+                    Restrict access to specific days &amp; hours
+                </label>
+            </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+            <label class="mf-label">Allowed Days of the Week</label>
+            <div class="mf-days-wrap" id="ctrlDaysWrap"></div>
+            <div class="mf-grid-2">
+                <div>
+                    <label class="mf-label">Allowed Start Time (24h)</label>
+                    <input type="time" id="ctrlStartTime" class="mf-input" value="08:00">
+                </div>
+                <div>
+                    <label class="mf-label">Allowed End Time (24h)</label>
+                    <input type="time" id="ctrlEndTime" class="mf-input" value="21:00">
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom:16px;">
+            <label class="mf-label">Blocked Provider Domains for This User (one per line or comma-separated)</label>
+            <textarea id="ctrlBlockedDomains" class="mf-textarea" rows="3" placeholder="e.g. toonily.com, nsfwsite.org"></textarea>
+        </div>
+
+        <button class="mf-btn" onclick="saveControls()">Save Restrictions &amp; Controls</button>
+    </div>
+
+    <!-- TOP PROVIDERS WITH 1-CLICK DELETE DOMAIN -->
+    <div class="mf-card">
+        <h3>🌐 User's Top Providers</h3>
+        <div id="userProviders"></div>
+    </div>
+
+    <!-- FULL USER LIBRARY MODERATION -->
+    <div class="mf-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <h3 style="margin:0;">📚 User Library Moderation (<span id="libCount">0</span>)</h3>
+            <input type="text" id="libSearch" class="mf-input" style="max-width:280px;" placeholder="Filter user's manga..." oninput="renderLibrary()">
+        </div>
+        <div id="userLibraryList"></div>
+    </div>
+</div>
+
+<div id="toast" class="mf-toast"></div>
+
+<script>
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const FALLBACK = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='80'%3E%3Crect width='60' height='80' fill='%23262626'/%3E%3Ctext x='30' y='45' fill='%23d35400' font-size='16' font-weight='bold' text-anchor='middle'%3EMF%3C/text%3E%3C/svg%3E";
+    const targetUserId = window.location.pathname.split('/').pop();
+    let fullLibrary = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem('mf_theme') !== 'light') document.body.classList.add('mf-global-dark');
+        loadInspect();
+    });
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function loadInspect() {
+        const res = await fetch(`/api/admin/users/${targetUserId}/inspect`);
+        if (!res.ok) { window.location.href = '/admin'; return; }
+        const data = await res.json();
+        const u = data.user;
+        const st = data.stats;
+        fullLibrary = data.library || [];
+
+        document.getElementById('userHeader').textContent = `User Inspector: ${u.username}`;
+        document.getElementById('userSub').textContent = `${u.is_admin ? 'Admin Account' : 'Standard User'} • Joined ${new Date(u.created_at).toLocaleDateString()}`;
+
+        document.getElementById('kSeries').textContent = st.total_series.toLocaleString();
+        document.getElementById('kChapters').textContent = st.total_chapters.toLocaleString();
+        document.getElementById('kHours').textContent = `${st.est_reading_hours}h`;
+        document.getElementById('kSyncs').textContent = u.max_syncs_per_day > 0 ? `${st.syncs_today} / ${u.max_syncs_per_day}` : st.syncs_today;
+        document.getElementById('kRestricted').textContent = st.restricted_count;
+
+        document.getElementById('ctrlMaxSyncs').value = u.max_syncs_per_day || 0;
+        document.getElementById('ctrlScheduleEnabled').checked = !!u.schedule_enabled;
+        document.getElementById('ctrlStartTime').value = u.allowed_start_time || '08:00';
+        document.getElementById('ctrlEndTime').value = u.allowed_end_time || '21:00';
+        document.getElementById('ctrlBlockedDomains').value = (u.blocked_domains || []).join('\n');
+
+        const allowed = u.allowed_days || DAYS;
+        document.getElementById('ctrlDaysWrap').innerHTML = DAYS.map(d => `
+            <label class="mf-day-chip">
+                <input type="checkbox" class="ctrl-day-cb" value="${d}" ${allowed.includes(d) ? 'checked' : ''} style="accent-color:#d35400;">
+                ${d.slice(0, 3)}
+            </label>
+        `).join('');
+
+        // Providers
+        const provEl = document.getElementById('userProviders');
+        if (!(st.top_providers || []).length) {
+            provEl.innerHTML = '<p style="color:#888; font-size:0.9rem; margin:0;">No providers in this user\'s library.</p>';
+        } else {
+            provEl.innerHTML = st.top_providers.map(p => `
+                <div class="mf-row">
+                    <div><strong>${escapeHtml(p.domain)}</strong> <span style="color:#888; font-size:0.84rem;">(${p.count} series)</span></div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="mf-btn sm warn" onclick="blockDomainQuick('${escapeHtml(p.domain)}')">🚫 Block Domain</button>
+                        <button class="mf-btn sm danger" onclick="deleteDomainAll('${escapeHtml(p.domain)}')">🗑️ Delete All (${p.count})</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        renderLibrary();
+    }
+
+    function renderLibrary() {
+        const q = (document.getElementById('libSearch').value || '').toLowerCase();
+        const filtered = fullLibrary.filter(m =>
+            (m.manga_title || '').toLowerCase().includes(q) || (m.manga_url || '').toLowerCase().includes(q)
+        );
+        document.getElementById('libCount').textContent = filtered.length;
+        const list = document.getElementById('userLibraryList');
+        if (!filtered.length) {
+            list.innerHTML = '<p style="color:#888; font-size:0.9rem;">No manga match your filter.</p>';
+            return;
+        }
+        list.innerHTML = filtered.map(m => {
+            let dom = '';
+            try { dom = new URL(m.manga_url).hostname.replace('www.', ''); } catch (e) {}
+            const isRestr = !!m.is_restricted;
+            return `
+                <div class="mf-row">
+                    <div class="mf-row-left">
+                        <img class="mf-thumb" src="${m.cover_image_url || FALLBACK}" onerror="this.src='${FALLBACK}'">
+                        <div>
+                            <div style="font-weight:800;">
+                                ${escapeHtml(m.manga_title)}
+                                ${isRestr ? '<span class="mf-restricted-badge">RESTRICTED</span>' : ''}
+                            </div>
+                            <div style="font-size:0.8rem; color:#888;">Ch. ${m.current_chapter} • ${escapeHtml(dom)} • Read ${m.read_count || 0}x</div>
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="mf-btn sm ${isRestr ? 'sec' : 'warn'}" onclick="toggleRestrict('${m.id}', ${isRestr})">${isRestr ? 'Unrestrict' : '🚫 Restrict'}</button>
+                        <button class="mf-btn sm danger" onclick="deleteUserManga('${m.id}', '${escapeHtml(m.manga_title).replace(/'/g, "\\'")}')">Delete</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function saveControls() {
+        const allowed_days = Array.from(document.querySelectorAll('.ctrl-day-cb:checked')).map(cb => cb.value);
+        const rawDomains = document.getElementById('ctrlBlockedDomains').value;
+        const blocked_domains = rawDomains.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+        const payload = {
+            max_syncs_per_day: parseInt(document.getElementById('ctrlMaxSyncs').value) || 0,
+            schedule_enabled: document.getElementById('ctrlScheduleEnabled').checked,
+            allowed_days,
+            allowed_start_time: document.getElementById('ctrlStartTime').value || '00:00',
+            allowed_end_time: document.getElementById('ctrlEndTime').value || '23:59',
+            blocked_domains,
+        };
+        const res = await fetch(`/api/admin/users/${targetUserId}/controls`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+            showToast('✅ Parental & access controls saved!');
+            loadInspect();
+        } else {
+            showToast('❌ Failed to save controls.');
+        }
+    }
+
+    async function blockDomainQuick(domain) {
+        const box = document.getElementById('ctrlBlockedDomains');
+        const current = box.value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+        if (!current.includes(domain)) current.push(domain);
+        box.value = current.join('\n');
+        await saveControls();
+    }
+
+    async function deleteDomainAll(domain) {
+        if (!confirm(`Delete ALL manga from "${domain}" in this user's library?`)) return;
+        const res = await fetch(`/api/admin/users/${targetUserId}/domain/${encodeURIComponent(domain)}`, { method: 'DELETE' });
+        if (res.ok) {
+            const d = await res.json();
+            showToast(`🗑️ Deleted ${d.deleted} series from ${domain}.`);
+            loadInspect();
+        }
+    }
+
+    async function toggleRestrict(mangaId, currentVal) {
+        const res = await fetch(`/api/admin/users/${targetUserId}/manga/${mangaId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ is_restricted: !currentVal }),
+        });
+        if (res.ok) {
+            showToast(!currentVal ? '🚫 Manga restricted for this user.' : '✅ Manga unrestricted.');
+            loadInspect();
+        }
+    }
+
+    async function deleteUserManga(mangaId, title) {
+        if (!confirm(`Permanently delete "${title}" from this user's library?`)) return;
+        const res = await fetch(`/api/admin/users/${targetUserId}/manga/${mangaId}`, { method: 'DELETE' });
+        if (res.ok) {
+            showToast(`🗑️ Deleted "${title}".`);
+            loadInspect();
+        }
+    }
+</script>
+</body>
+</html>

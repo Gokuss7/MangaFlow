@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MangaFlow - Sign In</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-image: url('/static/img/abstract_manga_bg.png');
+            background-size: cover;
+            background-position: center;
+            background-color: #121212;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px 20px;
+            color: #ffffff;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            position: relative;
+        }
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(0deg, #000000 0%, rgba(18, 18, 18, 0.78) 100%);
+            z-index: 1;
+        }
+        .mf-auth-wrap {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .mf-auth-logo {
+            text-decoration: none;
+            font-weight: 900;
+            font-size: 3rem;
+            letter-spacing: -2px;
+            color: #ffffff;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 15px rgba(0, 0, 0, 0.8);
+        }
+        .mf-auth-logo span { color: #d35400; }
+        .mf-auth-sub {
+            color: #aaaaaa;
+            font-size: 0.95rem;
+            margin-bottom: 30px;
+        }
+        .mf-auth-card {
+            background: #111111;
+            border: 1px solid #333333;
+            border-radius: 14px;
+            padding: 32px 28px;
+            width: 100%;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+        }
+        .mf-auth-tabs {
+            display: flex;
+            border-bottom: 2px solid #262626;
+            margin-bottom: 24px;
+        }
+        .mf-auth-tab {
+            flex: 1;
+            background: none;
+            border: none;
+            color: #888888;
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            transition: color 0.2s, border-color 0.2s;
+        }
+        .mf-auth-tab.active {
+            color: #d35400;
+            border-bottom-color: #d35400;
+        }
+        .mf-auth-tab:hover:not(.active) { color: #ffffff; }
+        .mf-field { margin-bottom: 18px; }
+        .mf-field label {
+            display: block;
+            color: #cccccc;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .mf-field input {
+            width: 100%;
+            background: #000000;
+            border: 2px solid #333333;
+            color: #ffffff;
+            border-radius: 8px;
+            padding: 13px 15px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .mf-field input:focus { border-color: #d35400; }
+        .mf-submit-btn {
+            width: 100%;
+            background: #d35400;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: background 0.2s, transform 0.2s;
+            box-shadow: 0 4px 12px rgba(211, 84, 0, 0.35);
+        }
+        .mf-submit-btn:hover { background: #e67e22; transform: translateY(-2px); }
+        .mf-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .mf-error {
+            background: rgba(214, 54, 56, 0.14);
+            border: 1px solid rgba(214, 54, 56, 0.45);
+            color: #ff6b6b;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            margin-bottom: 18px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="mf-auth-wrap">
+        <a href="/login" class="mf-auth-logo">Manga<span>Flow</span></a>
+        <p class="mf-auth-sub">Self-Hosted Personal Manga Library</p>
+
+        <div class="mf-auth-card">
+            <div class="mf-auth-tabs" id="authTabs">
+                <button class="mf-auth-tab active" id="tabLogin" onclick="setMode('login')">Sign In</button>
+                <button class="mf-auth-tab" id="tabRegister" onclick="setMode('register')">Create Account</button>
+            </div>
+
+            <div id="authError" class="mf-error"></div>
+
+            <form id="authForm" onsubmit="handleSubmit(event)">
+                <div class="mf-field">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" autocomplete="username" required placeholder="Enter your username">
+                </div>
+                <div class="mf-field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" autocomplete="current-password" required placeholder="Enter your password">
+                </div>
+                <div class="mf-field" id="confirmGroup" style="display:none;">
+                    <label for="confirmPassword">Confirm Password</label>
+                    <input type="password" id="confirmPassword" autocomplete="new-password" placeholder="Repeat your password">
+                </div>
+                <button type="submit" class="mf-submit-btn" id="submitBtn">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'login';
+
+        async function initAuthPage() {
+            try {
+                const res = await fetch('/api/auth/me');
+                const data = await res.json();
+                if (data.authenticated) {
+                    window.location.href = '/';
+                    return;
+                }
+                if (!data.allow_registration) {
+                    document.getElementById('tabRegister').style.display = 'none';
+                }
+            } catch (e) {}
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('authError').style.display = 'none';
+            document.getElementById('tabLogin').classList.toggle('active', mode === 'login');
+            document.getElementById('tabRegister').classList.toggle('active', mode === 'register');
+            document.getElementById('confirmGroup').style.display = mode === 'register' ? 'block' : 'none';
+            document.getElementById('confirmPassword').required = mode === 'register';
+            document.getElementById('submitBtn').textContent = mode === 'login' ? 'Sign In' : 'Create Account';
+            document.getElementById('password').setAttribute('autocomplete', mode === 'login' ? 'current-password' : 'new-password');
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('authError');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+
+        async function handleSubmit(event) {
+            event.preventDefault();
+            document.getElementById('authError').style.display = 'none';
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (currentMode === 'register') {
+                const confirm = document.getElementById('confirmPassword').value;
+                if (password !== confirm) {
+                    showError('Passwords do not match.');
+                    return;
+                }
+            }
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.textContent = currentMode === 'login' ? 'Signing in...' : 'Creating account...';
+
+            try {
+                const endpoint = currentMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showError(data.detail || 'Authentication failed.');
+                    btn.disabled = false;
+                    btn.textContent = currentMode === 'login' ? 'Sign In' : 'Create Account';
+                    return;
+                }
+                window.location.href = '/';
+            } catch (err) {
+                showError('Unable to reach the server.');
+                btn.disabled = false;
+                btn.textContent = currentMode === 'login' ? 'Sign In' : 'Create Account';
+            }
+        }
+
+        initAuthPage();
+    </script>
+</body>
+</html>

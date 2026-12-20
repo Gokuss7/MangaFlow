@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MangaFlow - Discover</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#d35400">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; background-color: #f5f5f5; color: #111;
+            font-family: 'Segoe UI', system-ui, sans-serif; transition: background-color 0.25s, color 0.25s;
+        }
+        body.mf-global-dark { background-color: #121212 !important; color: #e0e0e0 !important; }
+        .mf-container { max-width: 1180px; margin: 36px auto; padding: 20px; }
+        .mf-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .mf-back-link {
+            display: inline-flex; align-items: center; gap: 6px; background: #2c3e50; color: #fff !important;
+            text-decoration: none; font-weight: bold; font-size: 0.88rem; padding: 8px 16px; border-radius: 8px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .mf-btn {
+            background: #d35400; color: #fff; border: none; padding: 10px 18px; border-radius: 8px;
+            font-weight: 800; font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+        .mf-btn:hover:not(:disabled) { transform: translateY(-1px); background: #e67e22; }
+        .mf-btn:disabled { opacity: 0.65; cursor: wait; }
+
+        .mf-title { font-size: 2.2rem; font-weight: 900; margin: 0 0 6px 0; }
+        .mf-subtitle { color: #888; margin: 0 0 18px 0; font-size: 0.96rem; }
+        .mf-guide {
+            background: rgba(211,84,0,0.08); border: 1px solid rgba(211,84,0,0.3);
+            border-radius: 12px; margin-bottom: 24px; overflow: hidden;
+        }
+        .mf-guide summary {
+            padding: 13px 18px; font-weight: 800; cursor: pointer; list-style: none;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .mf-guide summary::-webkit-details-marker { display: none; }
+        .mf-guide-body { padding: 0 18px 16px 18px; font-size: 0.9rem; line-height: 1.55; color: #ccc; }
+        body:not(.mf-global-dark) .mf-guide-body { color: #444; }
+
+        .mf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 20px; }
+        .mf-card {
+            background: #fff; border: 1px solid #ddd; border-radius: 12px; overflow: hidden;
+            display: flex; flex-direction: column; transition: transform 0.2s, border-color 0.2s;
+        }
+        body.mf-global-dark .mf-card { background: #1c1c1c; border-color: #303030; }
+        .mf-card:hover { transform: translateY(-4px); border-color: #d35400; }
+        .mf-cover { width: 100%; height: 270px; object-fit: cover; display: block; background: #262626; }
+        .mf-body { padding: 14px; display: flex; flex-direction: column; flex-grow: 1; }
+        .mf-card-title { font-weight: 800; font-size: 1rem; margin-bottom: 6px; line-height: 1.35; }
+        .mf-reason { font-size: 0.78rem; color: #aaa; margin-bottom: 12px; line-height: 1.4; }
+        body:not(.mf-global-dark) .mf-reason { color: #666; }
+        .mf-actions { margin-top: auto; display: flex; gap: 8px; }
+        .mf-btn-sm {
+            flex: 1; padding: 9px 10px; border-radius: 8px; border: none; font-weight: 700; font-size: 0.8rem;
+            cursor: pointer; text-align: center; text-decoration: none; color: #fff; background: #d35400;
+        }
+        .mf-btn-sm.sec { background: #2c3e50; flex: 0.55; }
+        .mf-empty { text-align: center; padding: 50px 20px; color: #888; grid-column: 1 / -1; }
+        .mf-toast {
+            position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: #2b2b2b;
+            color: #fff; padding: 11px 22px; border-radius: 50px; font-weight: 700; font-size: 0.9rem;
+            border: 1px solid #444; z-index: 9999; display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="mf-container">
+    <div class="mf-top-bar">
+        <a href="/" class="mf-back-link">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            Back to Library
+        </a>
+        <button id="btnRefresh" class="mf-btn" onclick="refreshRecommendations()">✨ Refresh Recommendations</button>
+    </div>
+
+    <h2 class="mf-title">Discover New Manga</h2>
+    <p class="mf-subtitle" id="discoverSub">Personalized recommendations based on your Favorites and top series (powered by free public AniList data, no API keys needed).</p>
+
+    <details class="mf-guide">
+        <summary>ℹ️ How Smart "+ Plan to Read" Works <span>▼</span></summary>
+        <div class="mf-guide-body">
+            When you click <b>+ Plan to Read</b> on any recommendation below, MangaFlow automatically checks your <b>Healthy / Automated providers</b> from Engine Health using the URL patterns learned from your existing library:
+            <ul>
+                <li><b>Automatic Match:</b> If Chapter 1 is found on one of your healthy providers, the manga is added with that ready-to-read Chapter 1 URL and chapter sync enabled!</li>
+                <li><b>Manual Fallback:</b> If none of your current healthy providers have an exact Chapter 1 match, the manga is still added to your library with a red <b>⛔ Unsupported (Find New)</b> badge so you know to click it and assign a reading source manually.</li>
+            </ul>
+        </div>
+    </details>
+
+    <div id="discoverGrid" class="mf-grid">
+        <div class="mf-empty">Loading recommendations...</div>
+    </div>
+</div>
+
+<div id="toast" class="mf-toast"></div>
+
+<script>
+    let pollTimer = null;
+    let discoverItems = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (localStorage.getItem('mf_theme') !== 'light') document.body.classList.add('mf-global-dark');
+        loadDiscover();
+    });
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.style.display = 'block';
+        setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function loadDiscover() {
+        const res = await fetch('/api/discover');
+        if (res.status === 401) { window.location.href = '/login'; return; }
+        const data = await res.json();
+        const btn = document.getElementById('btnRefresh');
+
+        if (data.running) {
+            btn.disabled = true;
+            btn.textContent = '✨ Finding recommendations...';
+            if (!pollTimer) pollTimer = setInterval(loadDiscover, 2000);
+            if (!data.items.length) {
+                document.getElementById('discoverGrid').innerHTML = '<div class="mf-empty">Analyzing your favorites and fetching recommendations (takes ~10 seconds)...</div>';
+            }
+            return;
+        }
+
+        btn.disabled = false;
+        btn.textContent = '✨ Refresh Recommendations';
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+
+        if (data.updated_at) {
+            const dt = new Date(data.updated_at).toLocaleString();
+            document.getElementById('discoverSub').textContent = `Personalized picks based on your Favorites and top series. Last updated: ${dt}`;
+        }
+
+        renderCards(data.items || []);
+    }
+
+    async function refreshRecommendations() {
+        const btn = document.getElementById('btnRefresh');
+        btn.disabled = true;
+        btn.textContent = '✨ Finding recommendations...';
+        await fetch('/api/discover/refresh', { method: 'POST' });
+        if (!pollTimer) pollTimer = setInterval(loadDiscover, 2000);
+        document.getElementById('discoverGrid').innerHTML = '<div class="mf-empty">Analyzing your favorites and fetching recommendations (takes ~10 seconds)...</div>';
+    }
+
+    function renderCards(items) {
+        discoverItems = items || [];
+        const grid = document.getElementById('discoverGrid');
+        if (!discoverItems.length) {
+            grid.innerHTML = '<div class="mf-empty"><p>No recommendations generated yet. Click <b>✨ Refresh Recommendations</b> above to discover new series based on your library!</p></div>';
+            return;
+        }
+        grid.innerHTML = discoverItems.map(item => `
+            <div class="mf-card" id="rec-${item.mal_id}">
+                <img class="mf-cover" src="${escapeHtml(item.cover_url || '')}" loading="lazy">
+                <div class="mf-body">
+                    <div class="mf-card-title">${escapeHtml(item.title)}</div>
+                    <div class="mf-reason">Because you like: <b>${escapeHtml((item.because_of || []).join(', '))}</b></div>
+                    <div class="mf-actions">
+                        <button class="mf-btn-sm" onclick="addRecommendation(${Number(item.mal_id)})">+ Plan to Read</button>
+                        <a class="mf-btn-sm sec" href="${escapeHtml(item.mal_url || '#')}" target="_blank">Info</a>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function addRecommendation(malId) {
+        const item = discoverItems.find(x => Number(x.mal_id) === Number(malId));
+        if (!item) return;
+        const title = item.title;
+        const malUrl = item.mal_url;
+        const coverUrl = item.cover_url || null;
+
+        const card = document.getElementById('rec-' + malId);
+        const btn = card ? card.querySelector('.mf-btn-sm') : null;
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '🔍 Checking providers...';
+        }
+        try {
+            const res = await fetch('/api/discover/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    title: title,
+                    mal_url: malUrl,
+                    cover_url: coverUrl
+                }),
+            });
+            const data = await res.json();
+            if (res.ok) {
+                if (card) card.style.opacity = '0.5';
+                if (btn) btn.textContent = data.matched_provider ? `✅ Found on ${data.matched_provider}` : '⚠️ Added (Manual URL)';
+                if (data.matched_provider) {
+                    showToast(`✅ Found Ch. 1 on ${data.matched_provider} and added "${title}"!`);
+                } else {
+                    showToast(`⚠️ Added "${title}" (no provider match yet; marked Unsupported to pick source).`);
+                }
+            } else {
+                if (btn) { btn.disabled = false; btn.textContent = '+ Plan to Read'; }
+                showToast('❌ Could not add manga.');
+            }
+        } catch (e) {
+            if (btn) { btn.disabled = false; btn.textContent = '+ Plan to Read'; }
+            showToast('❌ Could not add manga.');
+        }
+    }
+</script>
+</body>
+</html>

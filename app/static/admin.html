@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MangaFlow - Admin Panel</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            background-color: #f5f5f5;
+            color: #111111;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            transition: background-color 0.25s, color 0.25s;
+        }
+        body.mf-global-dark { background-color: #121212 !important; color: #e0e0e0 !important; }
+
+        .mf-admin-container { max-width: 960px; margin: 36px auto; padding: 20px; }
+        .mf-back-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #2c3e50; color: white !important; text-decoration: none;
+            font-weight: bold; font-size: 0.88rem; padding: 8px 16px; border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: transform 0.2s;
+            margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .mf-back-link:hover { transform: translateY(-2px); }
+
+        .mf-header { margin-bottom: 26px; }
+        .mf-title { font-size: 2.2rem; font-weight: 900; margin: 0 0 6px 0; }
+        .mf-subtitle { color: #888; margin: 0; font-size: 0.98rem; }
+
+        .mf-card {
+            background: #ffffff;
+            border: 1px solid #dddddd;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+        }
+        body.mf-global-dark .mf-card {
+            background: #1b1b1b;
+            border-color: #303030;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+        }
+        .mf-card h3 { margin: 0 0 14px 0; font-size: 1.15rem; font-weight: 800; }
+
+        .mf-setting-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+        }
+        .mf-setting-desc { font-size: 0.9rem; color: #888; margin-top: 4px; }
+
+        .mf-btn {
+            background: #d35400; color: #fff; border: none; padding: 9px 16px; border-radius: 8px;
+            font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: opacity 0.2s, transform 0.15s;
+        }
+        .mf-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .mf-btn.secondary { background: #2c3e50; }
+        .mf-btn.purple { background: #7B2FBE; }
+        .mf-btn.danger { background: #d63638; }
+        .mf-btn.outline { background: transparent; border: 1px solid #555; color: inherit; }
+
+        .mf-form-row {
+            display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 12px; align-items: center;
+        }
+        .mf-input {
+            width: 100%; height: 42px; padding: 0 13px; border-radius: 8px;
+            border: 1.5px solid #ccc; background: #fff; color: #111; font-size: 0.92rem; outline: none;
+        }
+        body.mf-global-dark .mf-input { background: #121212; border-color: #3c3c3c; color: #fff; }
+        .mf-input:focus { border-color: #d35400; }
+
+        .mf-user-list { display: flex; flex-direction: column; gap: 12px; }
+        .mf-user-row {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+            padding: 14px 16px; border-radius: 10px; border: 1px solid #e0e0e0; background: rgba(125,125,125,0.04);
+        }
+        body.mf-global-dark .mf-user-row { border-color: #303030; background: rgba(255,255,255,0.03); }
+
+        .mf-user-info { display: flex; flex-direction: column; gap: 4px; min-width: 200px; }
+        .mf-user-name { font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+        .mf-user-meta { font-size: 0.82rem; color: #888; }
+        .mf-role-badge {
+            font-size: 0.7rem; font-weight: 800; text-transform: uppercase; padding: 3px 8px;
+            border-radius: 12px; letter-spacing: 0.4px;
+        }
+        .mf-role-admin { background: rgba(123,47,190,0.2); color: #c084fc; border: 1px solid rgba(123,47,190,0.45); }
+        .mf-role-user { background: rgba(125,125,125,0.18); color: #aaa; border: 1px solid rgba(125,125,125,0.3); }
+
+        .mf-user-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .mf-modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.68);
+            z-index: 9999; align-items: center; justify-content: center; padding: 16px;
+        }
+        .mf-modal {
+            background: #1e1e1e; color: #eee; border: 1px solid #383838; border-radius: 14px;
+            padding: 24px; width: 100%; max-width: 420px; box-shadow: 0 14px 40px rgba(0,0,0,0.6);
+        }
+        body:not(.mf-global-dark) .mf-modal { background: #fff; color: #111; border-color: #ddd; }
+        .mf-modal h3 { margin: 0 0 12px 0; }
+        .mf-modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+
+        .mf-toast-container { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); z-index: 99999; }
+        .mf-toast { background: #2b2b2b; color: #fff; padding: 11px 22px; border-radius: 50px; font-weight: 600; font-size: 0.9rem; border: 1px solid #444; }
+
+        .mf-info-bubble {
+            position: relative; display: inline-flex; align-items: center; justify-content: center;
+            width: 19px; height: 19px; border-radius: 50%; background: #d35400; color: #fff;
+            font-size: 0.75rem; font-weight: 800; font-style: italic; cursor: help; margin-left: 6px;
+            vertical-align: middle;
+        }
+        .mf-info-tooltip {
+            visibility: hidden; opacity: 0; transition: opacity 0.2s;
+            position: absolute; bottom: 135%; left: 50%; transform: translateX(-50%);
+            width: 290px; background: #1e1e1e; color: #eaeaea; border: 1px solid #444;
+            border-radius: 8px; padding: 12px; font-size: 0.82rem; font-weight: 500;
+            font-style: normal; line-height: 1.45; box-shadow: 0 10px 28px rgba(0,0,0,0.6);
+            pointer-events: none; z-index: 999; text-align: left;
+        }
+        .mf-info-bubble:hover .mf-info-tooltip { visibility: visible; opacity: 1; }
+        .mf-proxy-row { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+        @media (max-width: 720px) {
+            .mf-form-row { grid-template-columns: 1fr; }
+            .mf-proxy-row { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+<div class="mf-admin-container">
+    <a href="/" class="mf-back-link">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Back to Library
+    </a>
+
+    <div class="mf-header">
+        <h2 class="mf-title">Admin Panel</h2>
+        <p class="mf-subtitle">Manage user accounts, reset passwords, assign roles, and control new account registrations.</p>
+    </div>
+
+    <!-- SERVER SETTINGS -->
+    <div class="mf-card">
+        <h3>Registration Settings</h3>
+        <div class="mf-setting-row">
+            <div>
+                <div style="font-weight:700;">Allow New User Signups</div>
+                <div class="mf-setting-desc">When turned off, the Create Account tab is hidden on the login screen. You can still add accounts below.</div>
+            </div>
+            <button id="btnToggleReg" class="mf-btn secondary" onclick="toggleRegistration()">Loading...</button>
+        </div>
+    </div>
+
+    <!-- ENGINE & PROXY SETTINGS -->
+    <div class="mf-card">
+        <h3>
+            Sync &amp; Cover Engine Settings
+            <span class="mf-info-bubble">i
+                <span class="mf-info-tooltip">
+                    <b>No API Keys Required:</b><br>
+                    Fetch Covers uses the free public Jikan (MyAnimeList) and MangaDex APIs. Sync Chapters checks provider URLs directly from your server.
+                </span>
+            </span>
+        </h3>
+        <div style="font-weight:700; font-size:0.92rem;">
+            Optional HTTP / HTTPS Proxy URL
+            <span class="mf-info-bubble">i
+                <span class="mf-info-tooltip">
+                    <b>Optional Proxy for Sync Chapters:</b><br>
+                    Leave blank to connect directly from your NAS. If a manga site blocks your home IP, enter a proxy URL here (example: <code>http://user:pass@host:8080</code>).
+                </span>
+            </span>
+        </div>
+        <div class="mf-setting-desc">Applies to Sync Chapters requests. Leave empty for direct connections.</div>
+        <div class="mf-proxy-row">
+            <input type="text" id="proxyInput" class="mf-input" placeholder="http://user:pass@proxy-host:8080 (optional)">
+            <button class="mf-btn" onclick="saveProxySetting()">Save Proxy</button>
+        </div>
+
+        <div class="mf-setting-row" style="margin-top:18px; padding-top:16px; border-top:1px solid rgba(125,125,125,0.2);">
+            <div>
+                <div style="font-weight:700; font-size:0.92rem;">
+                    Check Fractional Chapters (+0.5)
+                    <span class="mf-info-bubble">i
+                        <span class="mf-info-tooltip">
+                            <b>Fractional Chapters (+0.5):</b><br>
+                            When ON, if Chapter N+1 is not found, the engine also checks for Chapter N.5 (useful for series with half-chapters, but doubles the number of HTTP requests). Keeping it OFF makes Sync Chapters about 2x faster.
+                        </span>
+                    </span>
+                </div>
+                <div class="mf-setting-desc">Off by default for 2x faster syncs and half the requests.</div>
+            </div>
+            <button id="btnToggleFractional" class="mf-btn secondary" onclick="toggleFractional()">Loading...</button>
+        </div>
+    </div>
+
+    <!-- BACKUP & RESTORE -->
+    <div class="mf-card">
+        <h3>
+            Full Database Backup &amp; Restore
+            <span class="mf-info-bubble">i
+                <span class="mf-info-tooltip">
+                    <b>Full Backup (.zip):</b><br>
+                    Downloads a complete snapshot of <code>mangaflow.db</code> (all users, libraries, tags, settings) plus all locally cached cover images.
+                </span>
+            </span>
+        </h3>
+        <div class="mf-setting-row" style="margin-bottom:16px;">
+            <div>
+                <div style="font-weight:700;">Download Complete Backup</div>
+                <div class="mf-setting-desc">Includes SQLite database and all cached covers in one ZIP archive.</div>
+            </div>
+            <a href="/api/admin/backup" class="mf-btn" style="text-decoration:none;">⬇ Download Backup (.zip)</a>
+        </div>
+        <div style="border-top:1px solid rgba(125,125,125,0.2); padding-top:14px;">
+            <div style="font-weight:700; font-size:0.92rem; margin-bottom:6px;">Restore from Backup (.zip or .db)</div>
+            <div class="mf-proxy-row">
+                <input type="file" id="restoreFileInput" accept=".zip,.db" class="mf-input" style="padding:8px 12px; height:auto;">
+                <button class="mf-btn danger" onclick="restoreBackup()">Restore Backup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATE USER -->
+    <div class="mf-card">
+        <h3>Create New Account</h3>
+        <form class="mf-form-row" onsubmit="createUser(event)">
+            <input type="text" id="newUsername" class="mf-input" placeholder="Username" required minlength="2" maxlength="64">
+            <input type="password" id="newPassword" class="mf-input" placeholder="Password (min 4 chars)" required minlength="4">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.88rem; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="newIsAdmin" style="width:16px; height:16px; accent-color:#7B2FBE;"> Admin
+            </label>
+            <button type="submit" class="mf-btn">+ Create</button>
+        </form>
+    </div>
+
+    <!-- USERS LIST -->
+    <div class="mf-card">
+        <h3>User Accounts (<span id="userCount">0</span>)</h3>
+        <div id="userList" class="mf-user-list">
+            <p style="color:#888;">Loading users...</p>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT USER MODAL -->
+<div id="editUserModal" class="mf-modal-overlay">
+    <div class="mf-modal">
+        <h3 id="editModalTitle">Edit User</h3>
+        <input type="hidden" id="editUserId">
+        <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:0.78rem; font-weight:700; text-transform:uppercase; margin-bottom:6px; color:#888;">Username</label>
+            <input type="text" id="editUsername" class="mf-input">
+        </div>
+        <div style="margin-bottom:14px;">
+            <label style="display:block; font-size:0.78rem; font-weight:700; text-transform:uppercase; margin-bottom:6px; color:#888;">New Password (leave blank to keep current)</label>
+            <input type="password" id="editPassword" class="mf-input" placeholder="Enter new password...">
+        </div>
+        <div class="mf-modal-actions">
+            <button class="mf-btn outline" onclick="closeEditModal()">Cancel</button>
+            <button class="mf-btn" onclick="saveUserEdit()">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<div class="mf-toast-container" id="toastBox"></div>
+
+<script>
+    let currentUserId = null;
+    let allowRegistration = true;
+    let checkFractional = false;
+    let allUsers = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        if (localStorage.getItem('mf_theme') !== 'light') {
+            document.body.classList.add('mf-global-dark');
+        }
+        const meRes = await fetch('/api/auth/me');
+        const me = await meRes.json();
+        if (!me.authenticated || !me.user || !me.user.is_admin) {
+            window.location.href = '/';
+            return;
+        }
+        currentUserId = me.user.id;
+        loadAdminData();
+    });
+
+    function showToast(msg) {
+        const box = document.getElementById('toastBox');
+        box.innerHTML = `<div class="mf-toast">${msg}</div>`;
+        setTimeout(() => { box.innerHTML = ''; }, 3000);
+    }
+
+    function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    async function loadAdminData() {
+        const res = await fetch('/api/admin/users');
+        if (!res.ok) {
+            window.location.href = '/';
+            return;
+        }
+        const data = await res.json();
+        allUsers = data.users || [];
+        allowRegistration = !!data.allow_registration;
+        checkFractional = !!data.check_fractional_chapters;
+        const proxyEl = document.getElementById('proxyInput');
+        if (proxyEl) proxyEl.value = data.http_proxy || '';
+        renderRegButton();
+        renderFractionalButton();
+        renderUsers();
+    }
+
+    function renderFractionalButton() {
+        const btn = document.getElementById('btnToggleFractional');
+        if (!btn) return;
+        btn.textContent = checkFractional ? 'Fractional (+0.5): ON' : 'Fractional (+0.5): OFF (Fast)';
+        btn.style.background = checkFractional ? '#d35400' : '#2c3e50';
+    }
+
+    async function toggleFractional() {
+        const nextVal = !checkFractional;
+        const res = await fetch('/api/admin/settings', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ check_fractional_chapters: nextVal }),
+        });
+        if (res.ok) {
+            checkFractional = nextVal;
+            renderFractionalButton();
+            showToast(nextVal ? '✅ Fractional (+0.5) checks enabled.' : '⚡ Fractional (+0.5) checks disabled (2x faster).');
+        }
+    }
+
+    async function saveProxySetting() {
+        const proxyVal = document.getElementById('proxyInput').value.trim();
+        const res = await fetch('/api/admin/settings', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ http_proxy: proxyVal }),
+        });
+        if (res.ok) {
+            showToast(proxyVal ? '✅ Proxy saved for Sync Engine.' : '✅ Proxy cleared (using direct connection).');
+        } else {
+            showToast('❌ Failed to save proxy setting.');
+        }
+    }
+
+    async function restoreBackup() {
+        const input = document.getElementById('restoreFileInput');
+        if (!input.files || !input.files.length) {
+            alert('Please select a .zip or .db backup file first.');
+            return;
+        }
+        if (!confirm('Restoring a backup will overwrite your current database and all user libraries. Continue?')) {
+            return;
+        }
+        const formData = new FormData();
+        formData.append('file', input.files[0]);
+        const res = await fetch('/api/admin/restore', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+            alert(data.detail || 'Restore failed.');
+            return;
+        }
+        input.value = '';
+        showToast('✅ Backup restored! Reloading...');
+        setTimeout(() => window.location.reload(), 1200);
+    }
+
+    function renderRegButton() {
+        const btn = document.getElementById('btnToggleReg');
+        btn.textContent = allowRegistration ? 'Registrations: OPEN (Click to Close)' : 'Registrations: CLOSED (Click to Open)';
+        btn.style.background = allowRegistration ? '#27ae60' : '#d63638';
+    }
+
+    async function toggleRegistration() {
+        const nextVal = !allowRegistration;
+        const res = await fetch('/api/admin/settings', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ allow_registration: nextVal }),
+        });
+        if (res.ok) {
+            allowRegistration = nextVal;
+            renderRegButton();
+            showToast(nextVal ? '✅ Public registration enabled.' : '🔒 Public registration disabled.');
+        }
+    }
+
+    async function createUser(e) {
+        e.preventDefault();
+        const username = document.getElementById('newUsername').value.trim();
+        const password = document.getElementById('newPassword').value;
+        const is_admin = document.getElementById('newIsAdmin').checked;
+
+        const res = await fetch('/api/admin/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, is_admin }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            alert(data.detail || 'Could not create user.');
+            return;
+        }
+        document.getElementById('newUsername').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('newIsAdmin').checked = false;
+        showToast(`✅ Created account "${username}".`);
+        loadAdminData();
+    }
+
+    function renderUsers() {
+        document.getElementById('userCount').textContent = allUsers.length;
+        const list = document.getElementById('userList');
+        list.innerHTML = '';
+        allUsers.forEach(u => {
+            const isSelf = u.id === currentUserId;
+            const created = new Date(u.created_at).toLocaleDateString();
+            const roleBadge = u.is_admin
+                ? '<span class="mf-role-badge mf-role-admin">Admin</span>'
+                : '<span class="mf-role-badge mf-role-user">User</span>';
+            const selfTag = isSelf ? '<span style="font-size:0.75rem; color:#d35400;">(You)</span>' : '';
+
+            list.insertAdjacentHTML('beforeend', `
+                <div class="mf-user-row">
+                    <div class="mf-user-info">
+                        <div class="mf-user-name">${escapeHtml(u.username)} ${roleBadge} ${selfTag}</div>
+                        <div class="mf-user-meta">${u.manga_count} series in library • Joined ${created}</div>
+                    </div>
+                    <div class="mf-user-actions">
+                        <a href="/admin/user/${u.id}" class="mf-btn" style="text-decoration:none; background:#1f6f54;">📊 Inspect &amp; Controls</a>
+                        <button class="mf-btn secondary" onclick="openEditModal('${u.id}')">Edit / Password</button>
+                        ${!isSelf ? `<button class="mf-btn purple" onclick="toggleAdmin('${u.id}', ${u.is_admin})">${u.is_admin ? 'Remove Admin' : 'Make Admin'}</button>` : ''}
+                        ${!isSelf ? `<button class="mf-btn danger" onclick="deleteUser('${u.id}', '${escapeHtml(u.username)}')">Delete</button>` : ''}
+                    </div>
+                </div>
+            `);
+        });
+    }
+
+    function openEditModal(id) {
+        const u = allUsers.find(x => x.id === id);
+        if (!u) return;
+        document.getElementById('editUserId').value = u.id;
+        document.getElementById('editUsername').value = u.username;
+        document.getElementById('editPassword').value = '';
+        document.getElementById('editModalTitle').textContent = `Edit "${u.username}"`;
+        document.getElementById('editUserModal').style.display = 'flex';
+    }
+    function closeEditModal() {
+        document.getElementById('editUserModal').style.display = 'none';
+    }
+    async function saveUserEdit() {
+        const id = document.getElementById('editUserId').value;
+        const username = document.getElementById('editUsername').value.trim();
+        const password = document.getElementById('editPassword').value;
+        const payload = { username };
+        if (password) payload.password = password;
+
+        const res = await fetch('/api/admin/users/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            alert(data.detail || 'Update failed.');
+            return;
+        }
+        closeEditModal();
+        showToast('✅ User updated.');
+        loadAdminData();
+    }
+
+    async function toggleAdmin(id, currentAdmin) {
+        const res = await fetch('/api/admin/users/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ is_admin: !currentAdmin }),
+        });
+        const data = await res.json();
+        if (!res.ok) return alert(data.detail || 'Failed.');
+        showToast('✅ User role updated.');
+        loadAdminData();
+    }
+
+    async function deleteUser(id, username) {
+        if (!confirm(`Permanently delete user "${username}" and their entire manga library?`)) return;
+        const res = await fetch('/api/admin/users/' + id, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) return alert(data.detail || 'Delete failed.');
+        showToast(`🗑️ Deleted user "${username}".`);
+        loadAdminData();
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+services:
+  mangaflow:
+    build: .
+    pull_policy: build
+    # Once published to GitHub Container Registry, you can replace `build: .` with:
+    # image: ghcr.io/gokuss7/mangaflow:latest
+    container_name: mangaflow
+    restart: unless-stopped
+    ports:
+      - "8420:8000"
+    volumes:
+      # Named volume (works out of the box on Synology, Ugreen, Unraid, TrueNAS, Linux, Windows, macOS).
+      # To store files in a specific NAS folder instead, replace with:
+      # - ./data:/app/data
+      - mangaflow_data:/app/data
+    environment:
+      - TZ=UTC
+      - ALLOW_REGISTRATION=true
+      - COOKIE_SECURE=false
+      # Optional: set a fixed session signing key (auto-generated in /app/data/.secret_key if omitted)
+      # - SECRET_KEY=replace-with-a-long-random-string
+      # Optional: route chapter sync requests through an HTTP/HTTPS proxy (can also be set in Admin Panel)
+      # - HTTP_PROXY=
+      # - HTTPS_PROXY=
+
+volumes:
+  mangaflow_data:

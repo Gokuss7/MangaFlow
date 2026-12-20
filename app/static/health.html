@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MangaFlow - Engine Health Dashboard</title>
+    <link rel="icon" type="image/png" href="/static/img/favicon.png">
+    <style>
+        body {
+            margin: 0;
+            background-color: #f5f5f5;
+            color: #111111;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            transition: background-color 0.25s, color 0.25s;
+        }
+        body.mf-global-dark { background-color: #121212 !important; color: #e0e0e0 !important; }
+
+        .mf-dash-container { max-width: 900px; margin: 40px auto; padding: 20px; position: relative; }
+        .mf-dash-header { text-align: center; margin-bottom: 30px; }
+        .mf-dash-title { font-size: 2.6rem; font-weight: 900; color: #fff; margin: 0 0 10px 0; }
+        .mf-dash-subtitle { font-size: 1.05rem; color: #aaa; margin: 0; }
+
+        .mf-back-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: #2c3e50; color: white !important; text-decoration: none;
+            font-weight: bold; font-size: 0.9rem; padding: 8px 16px; border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .mf-back-link:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
+
+        .mf-filter-controls {
+            display: flex; gap: 15px; max-width: 700px; margin: 0 auto 30px auto;
+            align-items: stretch; width: 100%; box-sizing: border-box;
+        }
+        .mf-search-bar {
+            flex: 1 1 auto; height: 50px; box-sizing: border-box; padding: 0 20px;
+            border-radius: 24px; border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05); color: #fff; font-size: 1rem; outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .mf-search-bar::placeholder { color: #aaa; opacity: 1; }
+        .mf-search-bar:focus { border-color: #d35400; box-shadow: 0 0 10px rgba(211,84,0,0.2); }
+
+        .mf-filter-dropdown {
+            flex: 0 0 240px; width: 240px; height: 50px; box-sizing: border-box;
+            padding: 0 40px 0 20px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05) url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%23ffffff" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 15px center;
+            background-size: 16px; color: #fff; font-size: 1rem; outline: none; cursor: pointer;
+            -webkit-appearance: none; appearance: none;
+        }
+        .mf-filter-dropdown:focus { border-color: #d35400; }
+        .mf-filter-dropdown option { background: #222; color: #fff; }
+
+        .mf-provider-list { display: flex; flex-direction: column; gap: 12px; }
+        .mf-provider-row {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; padding: 15px 20px; display: flex; justify-content: space-between;
+            align-items: center; transition: transform 0.2s, background 0.2s; flex-wrap: wrap; gap: 12px;
+        }
+        .mf-provider-row:hover { transform: translateX(4px); background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.2); }
+
+        .mf-provider-domain { font-size: 1.1rem; font-weight: 800; color: #fff; flex: 1; min-width: 180px; word-break: break-all; }
+        .mf-provider-status {
+            display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+            border-radius: 20px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
+        }
+        .mf-status-automated { background: rgba(39, 174, 96, 0.15); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3); }
+        .mf-status-manual { background: rgba(243, 156, 18, 0.15); color: #f1c40f; border: 1px solid rgba(241, 196, 15, 0.3); }
+        .mf-status-outage { background: rgba(231, 76, 60, 0.15); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.3); }
+
+        .mf-provider-error {
+            flex-basis: 100%; font-size: 0.85rem; color: #e74c3c; margin-top: 5px; font-weight: 600;
+            background: rgba(231,76,60,0.1); padding: 8px 12px; border-radius: 6px; border-left: 3px solid #e74c3c;
+        }
+        .mf-provider-meta { font-size: 0.82rem; color: #888; text-align: right; min-width: 140px; }
+        .mf-toggle-btn {
+            background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #ccc;
+            padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .mf-toggle-btn:hover { border-color: #d35400; color: #d35400; }
+        .mf-swap-btn {
+            background: rgba(211,84,0,0.16); border: 1px solid rgba(211,84,0,0.45); color: #f39c12;
+            padding: 5px 11px; border-radius: 6px; font-size: 0.76rem; font-weight: 800;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .mf-swap-btn:hover { background: #d35400; color: #fff; }
+        .mf-top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+        .mf-swap-hero-btn {
+            display: inline-flex; align-items: center; gap: 8px; background: #d35400; color: #fff;
+            border: none; font-weight: 800; font-size: 0.9rem; padding: 10px 18px; border-radius: 8px;
+            cursor: pointer; box-shadow: 0 4px 12px rgba(211,84,0,0.35); transition: transform 0.2s;
+        }
+        .mf-swap-hero-btn:hover { transform: translateY(-2px); background: #e67e22; }
+
+        .mf-modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(2px);
+            z-index: 9999; align-items: center; justify-content: center; padding: 16px;
+        }
+        .mf-modal {
+            background: #1a1a1a; color: #eee; border: 1px solid #383838; border-radius: 14px;
+            padding: 26px; width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+            box-shadow: 0 18px 48px rgba(0,0,0,0.65);
+        }
+        body:not(.mf-global-dark) .mf-modal { background: #fff; color: #111; border-color: #ddd; }
+        .mf-modal h3 { margin: 0 0 8px 0; font-size: 1.3rem; }
+        .mf-swap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 16px 0; }
+        .mf-swap-input {
+            width: 100%; height: 44px; padding: 0 13px; border-radius: 8px; border: 1.5px solid #444;
+            background: #111; color: #fff; font-size: 0.94rem; outline: none; box-sizing: border-box;
+        }
+        body:not(.mf-global-dark) .mf-swap-input { background: #fff; color: #111; border-color: #ccc; }
+        .mf-swap-input:focus { border-color: #d35400; }
+        .mf-preview-box {
+            max-height: 240px; overflow-y: auto; border: 1px solid rgba(125,125,125,0.25);
+            border-radius: 8px; padding: 10px 12px; margin: 14px 0; background: rgba(0,0,0,0.2);
+            font-size: 0.82rem;
+        }
+        body:not(.mf-global-dark) .mf-preview-box { background: #fafafa; }
+        .mf-preview-item { padding: 8px 0; border-bottom: 1px solid rgba(125,125,125,0.18); }
+        .mf-preview-item:last-child { border-bottom: none; }
+        .mf-url-old { color: #e74c3c; word-break: break-all; text-decoration: line-through; opacity: 0.85; }
+        .mf-url-new { color: #2ecc71; word-break: break-all; font-weight: 600; }
+        @media (max-width: 600px) { .mf-swap-grid { grid-template-columns: 1fr; } }
+
+        .mf-spinner {
+            border: 4px solid rgba(255,255,255,0.1); border-top: 4px solid #d35400;
+            border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 60px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .mf-error-legend {
+            max-width: 700px; margin: 0 auto 20px auto; background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden;
+        }
+        .mf-error-legend summary {
+            padding: 15px 20px; font-size: 1.02rem; font-weight: 700; color: #fff; cursor: pointer;
+            list-style: none; background: rgba(0,0,0,0.2); display: flex; justify-content: space-between; align-items: center;
+        }
+        .mf-error-legend summary::after { content: '▼'; font-size: 0.8rem; opacity: 0.6; }
+        .mf-error-legend[open] summary::after { content: '▲'; }
+        .mf-error-legend summary::-webkit-details-marker { display: none; }
+        .mf-legend-content { padding: 20px; color: #ccc; font-size: 0.95rem; line-height: 1.6; border-top: 1px solid rgba(255,255,255,0.05); }
+        .mf-legend-content ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+        .mf-legend-content strong { color: #e74c3c; }
+
+        /* Light mode overrides */
+        body:not(.mf-global-dark) .mf-dash-title { color: #111; }
+        body:not(.mf-global-dark) .mf-dash-subtitle { color: #555; }
+        body:not(.mf-global-dark) .mf-search-bar { background: #fff; border-color: #ccc; color: #111; }
+        body:not(.mf-global-dark) .mf-filter-dropdown {
+            background: #fff url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%23111111" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>') no-repeat right 15px center;
+            background-size: 16px; color: #111; border-color: #ccc;
+        }
+        body:not(.mf-global-dark) .mf-filter-dropdown option { background: #fff; color: #111; }
+        body:not(.mf-global-dark) .mf-provider-row { background: #fff; border-color: #ddd; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+        body:not(.mf-global-dark) .mf-provider-domain { color: #111; }
+        body:not(.mf-global-dark) .mf-toggle-btn { border-color: #ccc; color: #555; }
+        body:not(.mf-global-dark) .mf-error-legend { background: #fff; border-color: #ddd; }
+        body:not(.mf-global-dark) .mf-error-legend summary { color: #111; background: #fafafa; }
+        body:not(.mf-global-dark) .mf-legend-content { color: #555; border-color: #eee; }
+
+        @media (max-width: 600px) {
+            .mf-filter-controls { flex-direction: column; }
+            .mf-search-bar, .mf-filter-dropdown { width: 100%; }
+            .mf-provider-meta { text-align: left; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="mf-dash-container">
+    <div class="mf-top-bar">
+        <a href="/" class="mf-back-link" style="margin-bottom:0;">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+            Back to Library
+        </a>
+        <button class="mf-swap-hero-btn" onclick="openDomainSwapModal('')">🔄 Bulk Domain Swap</button>
+    </div>
+
+    <div class="mf-dash-header">
+        <h2 class="mf-dash-title">Engine Health Dashboard</h2>
+        <p class="mf-dash-subtitle">Local sync engine statuses, Cloudflare block detection, and domain health for your tracked manga providers.</p>
+    </div>
+
+    <details class="mf-error-legend">
+        <summary>ℹ️ Understanding Engine Statuses &amp; Errors</summary>
+        <div class="mf-legend-content">
+            <p style="margin-bottom: 5px; font-weight: bold;">Status Badges Explained:</p>
+            <ul style="margin-bottom: 15px;">
+                <li><strong style="color: #2ecc71;">🟢 Automated:</strong> The engine can predict this provider's chapter URLs and check for new chapters when you click Sync Chapters.</li>
+                <li><strong style="color: #f1c40f;">🟡 Manual:</strong> This provider uses unpredictable URLs that cannot be checked automatically. You can still log your progress with the Welcome Back prompt.</li>
+                <li><strong style="color: #e74c3c;">🔴 Unsupported:</strong> This site actively blocks requests (Cloudflare/Anti-Bot), is offline, or was manually disabled. Switch to a healthy provider to resume syncing.</li>
+            </ul>
+            <p style="margin-bottom: 5px; font-weight: bold; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);">Common Error Codes:</p>
+            <ul>
+                <li><strong>HTTP 403 / 429 (Cloudflare Blocked):</strong> The website has active bot protection blocking requests.</li>
+                <li><strong>HTTP 404 (Not Found):</strong> The chapter URL format changed, or the next chapter is not out yet.</li>
+                <li><strong>HTTP 500+ (Server Offline):</strong> The provider website is down or under heavy load.</li>
+                <li><strong>Connection Timeout:</strong> The provider servers did not respond in time.</li>
+            </ul>
+        </div>
+    </details>
+
+    <details class="mf-error-legend">
+        <summary>⚙️ Sync Compatibility Guide</summary>
+        <div class="mf-legend-content">
+            <p>MangaFlow's sync engine works with the majority of manga and manhwa reading sites that use sequential chapter URLs (for example, <code>.../chapter-101</code>).</p>
+            <ul>
+                <li>✅ Use providers marked as <strong style="color: #2ecc71;">Automated</strong> below for one-click chapter sync.</li>
+                <li>🔄 If a provider shows <strong style="color: #e74c3c;">Unsupported</strong>, switch that series to a healthy domain from this list.</li>
+                <li>🛑 You can also click <strong>Mark Unsupported</strong> on any domain below to make the sync engine skip it permanently.</li>
+            </ul>
+        </div>
+    </details>
+
+    <div class="mf-filter-controls" id="mfFilterControls" style="display:none;">
+        <input type="text" id="mfProviderSearch" class="mf-search-bar" placeholder="🔍 Search by domain (e.g., asurascans)..." oninput="filterProviders()">
+        <select id="mfProviderFilter" class="mf-filter-dropdown" onchange="filterProviders()">
+            <option value="all">All Providers</option>
+            <option value="healthy">✅ Healthy (No Errors)</option>
+            <option value="automated">⚙️ Automated Only</option>
+            <option value="issues">⚠️ Has Issues</option>
+        </select>
+    </div>
+
+    <div id="mfLoadingSpinner" class="mf-spinner"></div>
+    <div id="mfProviderList" class="mf-provider-list" style="display:none;"></div>
+</div>
+
+<!-- BULK DOMAIN SWAP MODAL -->
+<div id="domainSwapModal" class="mf-modal-overlay">
+    <div class="mf-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <h3>🔄 Bulk Domain Swap Tool</h3>
+            <button onclick="closeDomainSwapModal()" style="background:none; border:none; font-size:1.8rem; color:#888; cursor:pointer;">&times;</button>
+        </div>
+        <p style="margin:0 0 12px 0; font-size:0.9rem; color:#aaa; line-height:1.5;">
+            When a manga site changes domains (for example, <code>oldsite.com</code> to <code>newsite.net</code>), enter both domains below to preview and migrate all affected series in your library in one click.
+        </p>
+
+        <div class="mf-swap-grid">
+            <div>
+                <label style="display:block; font-size:0.76rem; font-weight:800; text-transform:uppercase; color:#aaa; margin-bottom:6px;">Old Domain</label>
+                <input type="text" id="swapOldDomain" class="mf-swap-input" placeholder="e.g. oldsite.com">
+            </div>
+            <div>
+                <label style="display:block; font-size:0.76rem; font-weight:800; text-transform:uppercase; color:#aaa; margin-bottom:6px;">New Domain</label>
+                <input type="text" id="swapNewDomain" class="mf-swap-input" placeholder="e.g. newsite.net">
+            </div>
+        </div>
+
+        <label style="display:inline-flex; align-items:center; gap:8px; font-size:0.86rem; cursor:pointer; margin-bottom:14px;">
+            <input type="checkbox" id="swapResetStatus" checked style="width:16px; height:16px; accent-color:#d35400;">
+            Clear stale NEW alerts and mark the new domain as healthy
+        </label>
+
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <button class="mf-swap-hero-btn" style="background:#2c3e50; box-shadow:none;" onclick="previewDomainSwap()">1. Preview Affected Manga</button>
+            <button id="btnConfirmSwap" class="mf-swap-hero-btn" style="display:none;" onclick="applyDomainSwap()">2. Apply Swap</button>
+        </div>
+
+        <div id="swapStatusMsg" style="font-size:0.9rem; font-weight:700; margin-top:8px;"></div>
+        <div id="swapPreviewBox" class="mf-preview-box" style="display:none;"></div>
+    </div>
+</div>
+
+<script>
+    let globalProviders = [];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const savedTheme = localStorage.getItem('mf_theme');
+        if (savedTheme !== 'light') {
+            document.body.classList.add('mf-global-dark');
+        }
+        loadProviderData();
+    });
+
+    async function loadProviderData() {
+        try {
+            const res = await fetch('/api/providers');
+            if (res.status === 401) {
+                window.location.href = '/login';
+                return;
+            }
+            const data = await res.json();
+            document.getElementById('mfLoadingSpinner').style.display = 'none';
+
+            const providers = data.providers || [];
+            if (providers.length === 0) {
+                document.getElementById('mfProviderList').innerHTML =
+                    '<p style="color:#aaa; text-align:center; padding:30px;">No provider data collected yet. Run <b>Sync Chapters</b> from your library to populate provider health.</p>';
+                document.getElementById('mfProviderList').style.display = 'block';
+                return;
+            }
+
+            globalProviders = providers;
+            document.getElementById('mfFilterControls').style.display = 'flex';
+            renderProviders(globalProviders);
+        } catch (err) {
+            document.getElementById('mfLoadingSpinner').style.display = 'none';
+            document.getElementById('mfProviderList').innerHTML =
+                `<p style="color:#e74c3c; text-align:center;">Failed to load diagnostic data: ${err.message}</p>`;
+            document.getElementById('mfProviderList').style.display = 'block';
+        }
+    }
+
+    function filterProviders() {
+        const query = document.getElementById('mfProviderSearch').value.toLowerCase();
+        const filterOption = document.getElementById('mfProviderFilter').value;
+
+        let filtered = globalProviders.filter(p => p.domain.toLowerCase().includes(query));
+        if (filterOption === 'healthy') {
+            filtered = filtered.filter(p => p.tracking_status === 'Automated' && !p.last_outage_error);
+        } else if (filterOption === 'automated') {
+            filtered = filtered.filter(p => p.tracking_status === 'Automated');
+        } else if (filterOption === 'issues') {
+            filtered = filtered.filter(p => p.tracking_status !== 'Automated' || p.last_outage_error);
+        }
+        renderProviders(filtered);
+    }
+
+    async function toggleManualUnsupported(domain, currentFlag) {
+        try {
+            const res = await fetch('/api/providers/' + encodeURIComponent(domain), {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ manually_unsupported: !currentFlag }),
+            });
+            if (res.ok) {
+                await loadProviderData();
+                filterProviders();
+            }
+        } catch (e) {}
+    }
+
+    function renderProviders(providers) {
+        const list = document.getElementById('mfProviderList');
+        list.innerHTML = '';
+
+        if (providers.length === 0) {
+            list.innerHTML = '<p style="color:#aaa; text-align:center; padding:20px;">No providers match your search.</p>';
+            list.style.display = 'block';
+            return;
+        }
+
+        providers.forEach(provider => {
+            let statusClass = 'mf-status-outage';
+            let statusIcon = '⚠️';
+            const statusText = provider.tracking_status || 'Unsupported';
+
+            if (statusText === 'Automated') {
+                statusClass = 'mf-status-automated';
+                statusIcon = '✅';
+            } else if (statusText === 'Manual') {
+                statusClass = 'mf-status-manual';
+                statusIcon = '🟡';
+            }
+
+            let outageHTML = '';
+            if (provider.last_outage_error) {
+                const outageTime = provider.last_outage_time
+                    ? new Date(provider.last_outage_time).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                    : 'Recently';
+                outageHTML = `<div class="mf-provider-error">⚠️ <strong>Issue Detected (${outageTime}):</strong> ${provider.last_outage_error}</div>`;
+            }
+
+            const dateStr = provider.last_checked
+                ? new Date(provider.last_checked).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+                : 'Never';
+
+            const isManualBlock = !!provider.manually_unsupported;
+            const toggleLabel = isManualBlock ? 'Re-enable' : 'Skip Domain';
+
+            const row = `
+                <div class="mf-provider-row">
+                    <a href="https://${provider.domain}" target="_blank" class="mf-provider-domain" style="text-decoration:none; color:inherit;">${provider.domain}</a>
+                    <div class="mf-provider-status ${statusClass}">${statusIcon} ${statusText}</div>
+                    <div class="mf-provider-meta">Ping: ${dateStr}</div>
+                    <button class="mf-swap-btn" onclick="openDomainSwapModal('${provider.domain}')" title="Migrate all your manga from this domain to a new domain">🔄 Swap</button>
+                    <button class="mf-toggle-btn" onclick="toggleManualUnsupported('${provider.domain}', ${isManualBlock})">${toggleLabel}</button>
+                    ${outageHTML}
+                </div>
+            `;
+            list.insertAdjacentHTML('beforeend', row);
+        });
+
+        list.style.display = 'flex';
+    }
+
+    function openDomainSwapModal(prefillOld) {
+        document.getElementById('swapOldDomain').value = prefillOld || '';
+        document.getElementById('swapNewDomain').value = '';
+        document.getElementById('swapStatusMsg').textContent = '';
+        document.getElementById('swapPreviewBox').style.display = 'none';
+        document.getElementById('btnConfirmSwap').style.display = 'none';
+        document.getElementById('domainSwapModal').style.display = 'flex';
+        setTimeout(() => {
+            (prefillOld ? document.getElementById('swapNewDomain') : document.getElementById('swapOldDomain')).focus();
+        }, 60);
+    }
+
+    function closeDomainSwapModal() {
+        document.getElementById('domainSwapModal').style.display = 'none';
+    }
+
+    async function previewDomainSwap() {
+        const old_domain = document.getElementById('swapOldDomain').value.trim();
+        const new_domain = document.getElementById('swapNewDomain').value.trim();
+        const msgEl = document.getElementById('swapStatusMsg');
+        const box = document.getElementById('swapPreviewBox');
+        const confirmBtn = document.getElementById('btnConfirmSwap');
+
+        msgEl.style.color = '#f39c12';
+        msgEl.textContent = 'Checking your library...';
+        box.style.display = 'none';
+        confirmBtn.style.display = 'none';
+
+        const res = await fetch('/api/providers/swap-domain/preview', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ old_domain, new_domain }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            msgEl.style.color = '#e74c3c';
+            msgEl.textContent = data.detail || 'Preview failed.';
+            return;
+        }
+        if (data.count === 0) {
+            msgEl.style.color = '#aaa';
+            msgEl.textContent = `No manga in your library currently use "${data.old_domain}".`;
+            return;
+        }
+
+        msgEl.style.color = '#2ecc71';
+        msgEl.textContent = `Found ${data.count} series using "${data.old_domain}". Review the URL changes below:`;
+        box.innerHTML = data.matches.map(m => `
+            <div class="mf-preview-item">
+                <div style="font-weight:800; margin-bottom:3px;">${m.manga_title}</div>
+                <div class="mf-url-old">${m.old_url}</div>
+                <div class="mf-url-new">→ ${m.new_url}</div>
+            </div>
+        `).join('');
+        box.style.display = 'block';
+        confirmBtn.textContent = `2. Apply Swap (${data.count} Series)`;
+        confirmBtn.style.display = 'inline-flex';
+    }
+
+    async function applyDomainSwap() {
+        const old_domain = document.getElementById('swapOldDomain').value.trim();
+        const new_domain = document.getElementById('swapNewDomain').value.trim();
+        const reset_status = document.getElementById('swapResetStatus').checked;
+        const msgEl = document.getElementById('swapStatusMsg');
+
+        const res = await fetch('/api/providers/swap-domain', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ old_domain, new_domain, reset_status }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            msgEl.style.color = '#e74c3c';
+            msgEl.textContent = data.detail || 'Swap failed.';
+            return;
+        }
+        msgEl.style.color = '#2ecc71';
+        msgEl.textContent = `✅ Migrated ${data.updated} series from ${data.old_domain} to ${data.new_domain}!`;
+        document.getElementById('btnConfirmSwap').style.display = 'none';
+        await loadProviderData();
+    }
+</script>
+</body>
+</html>
