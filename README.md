@@ -9,6 +9,7 @@
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](./Dockerfile)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](./app/main.py)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Support%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/umbranoctis)
 
 A clean, fast, self-hosted app for your home NAS or server that keeps track of every manga, manhwa, and manhua you read across the web. No subscriptions, no cloud accounts, and no API keys required.
 
@@ -256,6 +257,10 @@ MangaFlow Container (python:3.12-slim)
 ## Disclaimer
 
 MangaFlow is a self-hosted personal bookmark and reading-progress tracker. It does not host, mirror, scrape full chapters, or distribute any copyrighted manga content. Users supply their own reading URLs.
+
+## Support MangaFlow
+
+MangaFlow is 100% free and open-source with zero subscriptions or paywalls. If it makes tracking your reading list easier and you would like to support ongoing updates, you can [buy me a coffee on Ko-fi](https://ko-fi.com/umbranoctis). Every tip is greatly appreciated!
 
 ## License
 
